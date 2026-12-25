@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS boutiques (
   nom TEXT NOT NULL,
   quartier TEXT NOT NULL DEFAULT '',
   texte TEXT NOT NULL DEFAULT '',
+  logo TEXT NOT NULL DEFAULT '',         -- identifiant dans photos, vide sans logo
   code_empreinte TEXT NOT NULL UNIQUE,   -- le code lui-même n'est jamais gardé
   active INTEGER NOT NULL DEFAULT 1,
   creee INTEGER NOT NULL
