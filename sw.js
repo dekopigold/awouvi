@@ -3,7 +3,7 @@
 //   manque ou tarde, ou si le site répond par une erreur. Aucun numéro de version à changer à la main.
 // - Photos et polices : copie d'abord, pour économiser les données.
 //   Pour remplacer une photo, donnez-lui un nouveau nom de fichier.
-const CACHE = 'awouvi-3';
+const CACHE = 'awouvi-4';
 const ATTENTE = 4000;
 const BASE = [
   './', '404.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
