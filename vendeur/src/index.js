@@ -137,6 +137,7 @@ async function monEspace({ env, qui }) {
 }
 
 async function verifierPhotos(db, boutique, photos) {
+  if (!photos.length) return;
   const { results } = await db.prepare(`SELECT id FROM photos WHERE boutique = ? AND id IN (${photos.map(() => '?').join(',')})`)
     .bind(boutique, ...photos).all();
   if (results.length !== photos.length) throw new Refus('Une photo n’est pas bien arrivée. Ajoutez-la de nouveau.');

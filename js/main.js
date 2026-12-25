@@ -86,8 +86,11 @@ function avertir(texte) {
 // ---------- Morceaux d'écran ----------
 // Un nom de fichier du site, ou l'adresse d'une photo de l'espace vendeur (sans extension).
 const adressePhoto = (nom, largeur) => (nom.startsWith('http') ? `${nom}-${largeur}` : `img/produits/${nom}-${largeur}.webp`);
-const photo = (nom, alt, tailles, extra = 'loading="lazy"') =>
-  `<img${nom.startsWith('http') ? ' crossorigin="anonymous"' : ''} src="${esc(adressePhoto(nom, 480))}" srcset="${esc(adressePhoto(nom, 480))} 480w, ${esc(adressePhoto(nom, 960))} 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`;
+// Sans nom : le vendeur n'a pas mis de photo, une image générique le dit.
+const SANS_PHOTO = 'img/sans-photo.svg';
+const photo = (nom, alt, tailles, extra = 'loading="lazy"') => (!nom
+  ? `<img src="${SANS_PHOTO}" width="480" height="600" alt="Photo à venir" decoding="async" ${extra}>`
+  : `<img${nom.startsWith('http') ? ' crossorigin="anonymous"' : ''} src="${esc(adressePhoto(nom, 480))}" srcset="${esc(adressePhoto(nom, 480))} 480w, ${esc(adressePhoto(nom, 960))} 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`);
 
 // Seules les boutiques de l'espace vendeur ont un logo. Le nom est toujours écrit à côté.
 const logoDe = (b) => (b.logo ? `<img class="logo" crossorigin="anonymous" src="${esc(b.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : '');
@@ -286,7 +289,7 @@ function article(id) {
     html: `
     <article class="bloc fiche">
       ${retour('#articles', 'Articles')}
-      <div class="photos">${a.photos.map((p, i) => photo(p, i ? `${a.nom}, photo ${i + 1}` : a.nom, '(min-width: 900px) 520px, 100vw', i ? 'loading="lazy"' : '')).join('')}</div>
+      <div class="photos">${(a.photos.length ? a.photos : ['']).map((p, i) => photo(p, i ? `${a.nom}, photo ${i + 1}` : a.nom, '(min-width: 900px) 520px, 100vw', i ? 'loading="lazy"' : '')).join('')}</div>
       <div class="infos">
         <div class="titre">
           <h1>${esc(a.nom)}</h1>
@@ -616,7 +619,7 @@ if ('serviceWorker' in navigator) {
     // Petites photos gardées pour le hors connexion, sauf si le client économise ses données.
     if (navigator.connection?.saveData) return;
     // 24 au plus : un vrai catalogue peut en compter des centaines.
-    const photos = [...new Set(ARTICLES.map((a) => a.photos[0]))].slice(0, 24).map((p) => adressePhoto(p, 480));
+    const photos = [...new Set(ARTICLES.map((a) => a.photos[0]).filter(Boolean))].slice(0, 24).map((p) => adressePhoto(p, 480));
     r.active?.postMessage({ garder: photos });
   }).catch(() => { /* pas de hors connexion ici, le reste fonctionne */ });
 }

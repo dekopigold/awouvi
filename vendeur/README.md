@@ -12,6 +12,7 @@ Prix, tailles et stock changent tout de suite sur le site. Un nouvel article, ou
 Un Worker Cloudflare (`src/`), une base D1 `awouvi-vendeurs` (`schema.sql`), un espace KV `awouvi-photos` et des pages sans dépendance (`public/`). Tout tient dans l'offre gratuite de Cloudflare ; au-delà de ses limites quotidiennes, le service s'arrête jusqu'au lendemain, sans facture.
 
 - Le site public lit `GET /api/catalogue` et `/photos/…`. Tout le reste demande une session.
+- Les photos sont facultatives : sans elles, le site et l'espace montrent `sans-photo.svg`.
 - Les photos sont réduites et recadrées en 4:5 sur le téléphone avant l'envoi. Les logos tiennent en entier dans un carré blanc de 240 px.
 - Seules les empreintes des codes et des sessions sont gardées. Un code perdu ne se retrouve pas : on en crée un nouveau, l'ancien ne marche plus.
 
