@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Awouvi : vêtements vintage, stock et lin à Lomé</title>
+<meta name="description" content="Vêtements vintage, de stock et en lin des vendeurs de Lomé. Choisissez, puis commandez directement sur WhatsApp.">
+<!-- À retirer quand le vrai catalogue est en ligne (voir README). -->
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1540b8">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="Awouvi : vintage, stock et lin à Lomé">
+<meta property="og:description" content="Les vêtements des vendeurs de Lomé, à commander sur WhatsApp.">
+<meta property="og:url" content="https://dekopigold.github.io/awouvi/">
+<meta property="og:image" content="https://dekopigold.github.io/awouvi/img/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icones/icone-180.png">
+<link rel="preload" href="polices/epilogue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<svg hidden>
+  <defs>
+    <g id="i-accueil"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></g>
+    <g id="i-articles"><path d="M12 8.5V7a2 2 0 1 1 2-2M12 8.5 3 15.5c-1 .8-.5 2.5.8 2.5h16.4c1.3 0 1.8-1.7.8-2.5z"/></g>
+    <g id="i-favoris"><path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/></g>
+    <g id="i-panier"><path d="M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1"/></g>
+    <g id="i-partager"><path d="M12 15V4M8 7.500 12 4l4 3.500M5 12v8h14v-8"/></g>
+    <g id="i-retour"><path d="M15 5l-7 7 7 7"/></g>
+    <g id="i-plus"><path d="M12 6v12M6 12h12"/></g>
+    <g id="i-moins"><path d="M6 12h12"/></g>
+    <g id="i-video"><path d="M8 5.500v13l11-6.500z"/></g>
+    <g id="i-whatsapp"><path d="M4 20l1.200-4A8 8 0 1 1 8.300 19z"/><path d="M9 9c0 3.300 2.700 6 6 6l.800-1.600-2-1.100-.900.700A4 4 0 0 1 11 11.100l.700-.900-1.100-2z"/></g>
+  </defs>
+</svg>
+
+<p class="etat" id="hors-ligne" role="status" hidden>Vous êtes hors connexion. Le catalogue déjà vu et le panier restent disponibles.</p>
+<p class="etat demo" id="demo" hidden>Version de démonstration : les articles, les prix et les vendeurs sont des exemples.</p>
+
+<header class="tete">
+  <a class="marque" href="#accueil" aria-label="Awouvi, accueil"><img src="img/icones/icone.svg" alt="" width="34" height="34">awouvi</a>
+  <nav class="nav" aria-label="Navigation principale">
+    <a href="#accueil" data-nav="accueil"><svg><use href="#i-accueil"/></svg>Accueil</a>
+    <a href="#articles" data-nav="articles"><svg><use href="#i-articles"/></svg>Articles</a>
+    <a href="#favoris" data-nav="favoris"><svg><use href="#i-favoris"/></svg>Favoris</a>
+    <a href="#panier" data-nav="panier"><svg><use href="#i-panier"/></svg>Panier<b id="compteur" hidden></b></a>
+  </nav>
+</header>
+
+<main id="contenu" tabindex="-1">
+  <noscript><p class="bloc">Awouvi a besoin de JavaScript pour afficher les articles.</p></noscript>
+</main>
+
+<footer class="pied">
+  <div class="cadre">
+    <nav aria-label="Informations légales">
+      <a href="#mentions">Mentions légales</a>
+      <a href="#confidentialite">Confidentialité</a>
+      <a href="#conditions">Conditions de vente</a>
+    </nav>
+    <p id="avertissement" hidden></p>
+    <p>© <span id="annee"></span> Awouvi · Site réalisé par <a href="https://produits.pierredegboevi.com/" target="_blank" rel="noopener">DEKOPI GOLD</a></p>
+  </div>
+</footer>
+
+<p class="avis" id="avis" role="status" aria-live="polite"></p>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
