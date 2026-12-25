@@ -283,7 +283,7 @@ function maBoutique() {
     titre: 'Ma boutique',
     html: `
     <h1>Ma boutique</h1>
-    <div class="identite" id="identite">${boutonLogo(b)}<div><strong>Logo de la boutique</strong><small>${b.logo ? 'Touchez l’image pour la changer.' : 'Il s’affiche sur votre page Awouvi, à côté du nom.'}</small>
+    <div class="identite" id="identite">${boutonLogo(b)}<div><strong>Logo de la boutique</strong><small>${b.logo ? 'Touchez l’image pour la changer.' : 'Il s’affiche sur votre page Awouvi. Sans logo, on y voit un dessin de boutique.'}</small>
       ${b.logo ? '<button class="discret danger" type="button" id="oter-logo">Retirer le logo</button>' : ''}</div></div>
     <form class="formulaire" id="boutique">
       <div class="champ"><label for="quartier">Quartier</label><input id="quartier" name="quartier" maxlength="40" value="${esc(b.quartier)}" placeholder="Adidogomé"></div>

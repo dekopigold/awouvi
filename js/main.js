@@ -92,8 +92,9 @@ const photo = (nom, alt, tailles, extra = 'loading="lazy"') => (!nom
   ? `<img src="${SANS_PHOTO}" width="480" height="600" alt="Photo à venir" decoding="async" ${extra}>`
   : `<img${nom.startsWith('http') ? ' crossorigin="anonymous"' : ''} src="${esc(adressePhoto(nom, 480))}" srcset="${esc(adressePhoto(nom, 480))} 480w, ${esc(adressePhoto(nom, 960))} 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`);
 
-// Seules les boutiques de l'espace vendeur ont un logo. Le nom est toujours écrit à côté.
-const logoDe = (b) => (b.logo ? `<img class="logo" crossorigin="anonymous" src="${esc(b.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : '');
+// Sans logo : un dessin de boutique. Le nom est toujours écrit à côté.
+const logoDe = (b) => (b.logo ? `<img class="logo" crossorigin="anonymous" src="${esc(b.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">`
+  : `<span class="logo sans">${icone('boutiques')}</span>`);
 
 const etiquette = (univers, prix, avant = '') => `<span class="etiquette ${univers}">${avant}${formatPrix(prix)}</span>`;
 
