@@ -89,6 +89,9 @@ const adressePhoto = (nom, largeur) => (nom.startsWith('http') ? `${nom}-${large
 const photo = (nom, alt, tailles, extra = 'loading="lazy"') =>
   `<img${nom.startsWith('http') ? ' crossorigin="anonymous"' : ''} src="${esc(adressePhoto(nom, 480))}" srcset="${esc(adressePhoto(nom, 480))} 480w, ${esc(adressePhoto(nom, 960))} 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`;
 
+// Seules les boutiques de l'espace vendeur ont un logo. Le nom est toujours écrit à côté.
+const logoDe = (b) => (b.logo ? `<img class="logo" crossorigin="anonymous" src="${esc(b.logo)}" alt="" width="64" height="64" loading="lazy" decoding="async">` : '');
+
 const etiquette = (univers, prix, avant = '') => `<span class="etiquette ${univers}">${avant}${formatPrix(prix)}</span>`;
 
 const etiquetteArticle = (a) => etiquette(a.univers, prixMinimum(a), offresDisponibles(a).length > 1 ? 'dès ' : '');
@@ -186,7 +189,7 @@ function accueil() {
       <div class="entete"><h2>Les boutiques</h2><a href="#boutiques">Voir leurs vêtements</a></div>
       <ul class="boutiques">${BOUTIQUES.map((b) => {
         const siens = articlesDe(b.id);
-        return `<li><a href="#b-${b.id}"><span class="pile">${siens.slice(0, 3).map((a) => photo(a.photos[0], '', '120px')).join('')}</span><strong>${esc(b.nom)}</strong><small>${pluriel(siens.length, 'article')}${b.quartier ? ` · ${esc(b.quartier)}` : ''}</small></a></li>`;
+        return `<li><a href="#b-${b.id}"><span class="pile">${siens.slice(0, 3).map((a) => photo(a.photos[0], '', '120px')).join('')}</span><span class="enseigne">${logoDe(b)}<span><strong>${esc(b.nom)}</strong><small>${pluriel(siens.length, 'article')}${b.quartier ? ` · ${esc(b.quartier)}` : ''}</small></span></span></a></li>`;
       }).join('')}</ul>
     </section>
 
@@ -337,17 +340,17 @@ function article(id) {
         if (lien && !tailleChoisie(lien.closest('form'))) e.preventDefault();
       });
       liste.addEventListener('change', (e) => { $('.erreur', e.target.form).textContent = ''; maj(); });
-      $('#partager').addEventListener('click', () => partager(a));
+      $('#partager').addEventListener('click', () => partager(a.nom, `${a.nom}, ${offresDisponibles(a).length > 1 ? 'dès ' : ''}${formatPrix(prixMinimum(a))}`));
       suivreNouveautes(maj);
       maj();
     },
   };
 }
 
-async function partager(a) {
+async function partager(title, text) {
   const url = location.href;
   try {
-    if (navigator.share) return await navigator.share({ title: a.nom, text: `${a.nom}, ${offresDisponibles(a).length > 1 ? 'dès ' : ''}${formatPrix(prixMinimum(a))}`, url });
+    if (navigator.share) return await navigator.share({ title, text, url });
     await navigator.clipboard.writeText(url);
     avertir('Lien copié');
   } catch (e) {
@@ -366,7 +369,7 @@ function pageBoutiques() {
         return `
       <section class="rayon" aria-labelledby="r-${b.id}">
         <div class="entete">
-          <div><h2 id="r-${b.id}"><a href="#b-${b.id}">${esc(b.nom)}</a></h2><p>${[b.quartier, b.texte].filter(Boolean).map(esc).join(' · ')}</p></div>
+          <div class="enseigne">${logoDe(b)}<div><h2 id="r-${b.id}"><a href="#b-${b.id}">${esc(b.nom)}</a></h2><p>${[b.quartier, b.texte].filter(Boolean).map(esc).join(' · ')}</p></div></div>
           ${siens.length ? `<a href="#b-${b.id}" aria-label="Voir ${siens.length > 1 ? `les ${siens.length} articles` : 'l’article'} de ${esc(b.nom)}">Tout voir (${siens.length})</a>` : ''}
         </div>
         ${siens.length ? `<ul class="rail">${siens.slice(0, 8).map(carteChez(b.id, '220px')).join('')}</ul>` : '<p>Pas encore d’article.</p>'}
@@ -384,13 +387,15 @@ function pageBoutique(id) {
     html: `
     <section class="bloc">
       ${retour('#boutiques', 'Boutiques')}
-      <h1>${esc(b.nom)}</h1>
+      <div class="titre">${logoDe(b)}<h1>${esc(b.nom)}</h1>
+        <button class="coeur" type="button" id="partager" aria-label="Partager cette boutique">${icone('partager')}</button></div>
       <p class="chapeau">${esc(b.texte)}${b.quartier ? ` ${esc(b.quartier)}.` : ''}</p>
       <div class="actions">
         <a class="bouton" target="_blank" rel="noopener" href="${esc(versAwouvi(`Bonjour ${SITE.nom}, j’ai une question sur les articles de « ${b.nom} ».`))}">${icone('whatsapp')}Poser une question à Awouvi</a>
       </div>
       <ul class="grille">${articlesDe(b.id).map(carteChez(b.id)).join('')}</ul>
     </section>`,
+    apres() { $('#partager').addEventListener('click', () => partager(b.nom, `${b.nom} sur ${SITE.nom}`)); },
   };
 }
 
@@ -629,7 +634,7 @@ const nouveau = lireCatalogue().catch(() => null);
 appliquerCatalogue(copie ?? await Promise.race([nouveau, new Promise((ok) => setTimeout(ok, 4000, null))]));
 afficher();
 nouveau.then((c) => {
-  if (!c || JSON.stringify(c.articles) === JSON.stringify(ARTICLES)) return;
+  if (!c || JSON.stringify([c.articles, c.boutiques]) === JSON.stringify([ARTICLES, BOUTIQUES])) return;
   if (!choisirCatalogue(c, null) && ARTICLES === ARTICLES_EXEMPLE) return;
   appliquerCatalogue(c);
   // Sans couper une saisie ou un choix de taille ; sinon l'écran suivant sera à jour.

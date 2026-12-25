@@ -10,7 +10,7 @@ const JOUR = 86400000;
 const DUREE_SESSION = 180 * JOUR;
 const ESSAIS_MAX = 20; // codes faux par heure et par connexion internet
 const ARTICLES_MAX = 300;
-const POIDS = { 480: 250000, 960: 900000 };
+const POIDS = { 240: 100000, 480: 250000, 960: 900000 };
 const COOKIE = '__Host-awouvi';
 const PETIT = 'abcdefghijkmnpqrstuvwxyz23456789';
 
@@ -49,11 +49,11 @@ async function catalogue({ env, url }) {
   let articles = [];
   if (ouvert) {
     const { results } = await env.DB.prepare(
-      `SELECT a.*, b.nom AS b_nom, b.quartier AS b_quartier, b.texte AS b_texte
+      `SELECT a.*, b.nom AS b_nom, b.quartier AS b_quartier, b.texte AS b_texte, b.logo AS b_logo
        FROM articles a JOIN boutiques b ON b.id = a.boutique
        WHERE a.statut = 'en-ligne' AND b.active = 1 ORDER BY a.cree DESC`,
     ).all();
-    boutiques = [...new Map(results.map((l) => [l.boutique, { id: l.boutique, nom: l.b_nom, quartier: l.b_quartier, texte: l.b_texte }])).values()];
+    boutiques = [...new Map(results.map((l) => [l.boutique, { id: l.boutique, nom: l.b_nom, quartier: l.b_quartier, texte: l.b_texte, logo: l.b_logo && `${url.origin}/photos/${l.b_logo}-240` }])).values()];
     articles = results.map(articleDe).map((a) => ({
       id: a.id, nom: a.nom, univers: a.univers, texte: a.texte,
       photos: a.photos.map((p) => `${url.origin}/photos/${p}`),
@@ -115,7 +115,7 @@ async function deconnexion({ env, requete }) {
 async function session({ env, requete }) {
   const jeton = jetonDe(requete);
   const s = jeton && await env.DB.prepare(
-    `SELECT s.boutique, s.code_empreinte, b.nom, b.quartier, b.texte, b.active, b.code_empreinte AS code_actuel
+    `SELECT s.boutique, s.code_empreinte, b.nom, b.quartier, b.texte, b.logo, b.active, b.code_empreinte AS code_actuel
      FROM sessions s LEFT JOIN boutiques b ON b.id = s.boutique WHERE s.jeton_empreinte = ? AND s.expire > ?`,
   ).bind(await empreinte(jeton), Date.now()).first();
   if (!s) throw new Refus('Connectez-vous avec votre code.', 401);
@@ -125,7 +125,7 @@ async function session({ env, requete }) {
     return { role: 'gestion' };
   }
   if (!s.active || s.code_empreinte !== s.code_actuel) throw new Refus('Connectez-vous avec votre code.', 401);
-  return { role: 'boutique', boutique: { id: s.boutique, nom: s.nom, quartier: s.quartier, texte: s.texte } };
+  return { role: 'boutique', boutique: { id: s.boutique, nom: s.nom, quartier: s.quartier, texte: s.texte, logo: s.logo } };
 }
 
 // ---------- Boutique ----------
@@ -145,7 +145,7 @@ async function verifierPhotos(db, boutique, photos) {
 async function effacerPhotos(env, ids) {
   if (!ids.length) return;
   await env.DB.prepare(`DELETE FROM photos WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).run();
-  await Promise.all(ids.flatMap((id) => [env.PHOTOS.delete(`${id}-480`), env.PHOTOS.delete(`${id}-960`)]));
+  await Promise.all(ids.flatMap((id) => Object.keys(POIDS).map((l) => env.PHOTOS.delete(`${id}-${l}`))));
 }
 
 const monArticle = async (db, boutique, id) => {
@@ -199,12 +199,11 @@ async function supprimerArticle({ env, qui, ctx }, id) {
   return json({ ok: true });
 }
 
-// Le téléphone envoie la photo déjà réduite, en deux tailles.
-async function recevoirPhoto({ env, qui, requete, ctx }) {
+// Le téléphone envoie l'image déjà réduite, une fois par largeur.
+async function lireImages(requete, id, largeurs) {
   if (Number(requete.headers.get('content-length')) > 1300000) throw new Refus('Cette photo est trop lourde.', 413);
   const f = await requete.formData().catch(() => { throw new Refus('La photo n’est pas bien arrivée. Réessayez.'); });
-  const id = hasard(20, PETIT);
-  const versions = await Promise.all([480, 960].map(async (l) => {
+  return Promise.all(largeurs.map(async (l) => {
     const fichier = f.get(`p${l}`);
     if (!fichier || typeof fichier === 'string') throw new Refus('La photo n’est pas bien arrivée. Réessayez.');
     if (fichier.size > POIDS[l]) throw new Refus('Cette photo est trop lourde.', 413);
@@ -213,19 +212,43 @@ async function recevoirPhoto({ env, qui, requete, ctx }) {
     if (!type) throw new Refus('Ce fichier n’est pas une photo.');
     return { cle: `${id}-${l}`, octets, type };
   }));
+}
+
+async function garderImages(env, boutique, id, versions) {
+  await Promise.all(versions.map((v) => env.PHOTOS.put(v.cle, v.octets, { metadata: { type: v.type } })));
+  await env.DB.prepare('INSERT INTO photos (id, boutique, creee) VALUES (?, ?, ?)').bind(id, boutique, Date.now()).run();
+}
+
+async function recevoirPhoto({ env, qui, requete, ctx }) {
+  const id = hasard(20, PETIT);
+  const versions = await lireImages(requete, id, [480, 960]);
 
   // Photos envoyées puis jamais rattachées à un article : effacées après un jour.
   const { results } = await env.DB.prepare(
     `SELECT id FROM photos WHERE boutique = ?1 AND creee < ?2 AND id NOT IN
-       (SELECT j.value FROM articles a, json_each(a.photos) j WHERE a.boutique = ?1) LIMIT 20`,
+       (SELECT j.value FROM articles a, json_each(a.photos) j WHERE a.boutique = ?1)
+       AND id NOT IN (SELECT logo FROM boutiques WHERE id = ?1) LIMIT 20`,
   ).bind(qui.boutique.id, Date.now() - JOUR).all();
   ctx.waitUntil(effacerPhotos(env, results.map((l) => l.id)));
 
   const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM photos WHERE boutique = ? AND creee > ?').bind(qui.boutique.id, Date.now() - JOUR).first();
   if (n >= 200) throw new Refus('200 photos par jour au plus. Continuez demain.', 429);
-  await Promise.all(versions.map((v) => env.PHOTOS.put(v.cle, v.octets, { metadata: { type: v.type } })));
-  await env.DB.prepare('INSERT INTO photos (id, boutique, creee) VALUES (?, ?, ?)').bind(id, qui.boutique.id, Date.now()).run();
+  await garderImages(env, qui.boutique.id, id, versions);
   return json({ id }, 201);
+}
+
+// Le vendeur change son logo, Awouvi celui de n'importe quelle boutique (identifiant dans l'adresse).
+async function changerLogo({ env, qui, requete, ctx }, boutique = qui.boutique.id) {
+  const avant = await env.DB.prepare('SELECT logo FROM boutiques WHERE id = ?').bind(boutique).first();
+  if (!avant) throw new Refus('Cette boutique n’existe pas.', 404);
+  let logo = '';
+  if (requete.method === 'PUT') {
+    logo = hasard(20, PETIT);
+    await garderImages(env, boutique, logo, await lireImages(requete, logo, [240]));
+  }
+  await env.DB.prepare('UPDATE boutiques SET logo = ? WHERE id = ?').bind(logo, boutique).run();
+  if (avant.logo) ctx.waitUntil(effacerPhotos(env, [avant.logo]));
+  return json({ logo });
 }
 
 async function modifierMaBoutique({ env, qui, requete }) {
@@ -239,7 +262,7 @@ async function modifierMaBoutique({ env, qui, requete }) {
 async function gestion({ env }) {
   const [reglages, b, a] = await Promise.all([
     lireReglages(env.DB),
-    env.DB.prepare('SELECT id, nom, quartier, texte, active FROM boutiques ORDER BY nom').all(),
+    env.DB.prepare('SELECT id, nom, quartier, texte, logo, active FROM boutiques ORDER BY nom').all(),
     env.DB.prepare('SELECT * FROM articles ORDER BY modifie DESC').all(),
   ]);
   return json({ reglages, boutiques: b.results.map((x) => ({ ...x, active: !!x.active })), articles: a.results.map(articleDe) });
@@ -295,11 +318,13 @@ async function changerReglages({ env, requete }) {
 const ID = '([a-z0-9-]+)';
 const ROUTES = [
   ['GET', '/api/catalogue', 'public', catalogue],
-  ['GET', '/photos/([a-z0-9]+-(?:480|960))', 'public', photo],
+  ['GET', '/photos/([a-z0-9]+-(?:240|480|960))', 'public', photo],
   ['POST', '/api/connexion', 'public', connexion],
   ['POST', '/api/deconnexion', 'public', deconnexion],
   ['GET', '/api/moi', 'tous', monEspace],
   ['PUT', '/api/boutique', 'boutique', modifierMaBoutique],
+  ['PUT', '/api/logo', 'boutique', changerLogo],
+  ['DELETE', '/api/logo', 'boutique', changerLogo],
   ['POST', '/api/photos', 'boutique', recevoirPhoto],
   ['POST', '/api/articles', 'boutique', creerArticle],
   ['PUT', `/api/articles/${ID}`, 'boutique', modifierArticle],
@@ -308,6 +333,8 @@ const ROUTES = [
   ['GET', '/api/gestion', 'gestion', gestion],
   ['POST', '/api/gestion/boutiques', 'gestion', creerBoutique],
   ['POST', `/api/gestion/boutiques/${ID}/code`, 'gestion', changerCode],
+  ['PUT', `/api/gestion/boutiques/${ID}/logo`, 'gestion', changerLogo],
+  ['DELETE', `/api/gestion/boutiques/${ID}/logo`, 'gestion', changerLogo],
   ['PATCH', `/api/gestion/boutiques/${ID}`, 'gestion', modifierBoutique],
   ['PATCH', `/api/gestion/articles/${ID}`, 'gestion', jugerArticle],
   ['PUT', '/api/gestion/reglages', 'gestion', changerReglages],

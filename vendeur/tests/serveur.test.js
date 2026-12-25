@@ -60,7 +60,7 @@ test('de l’ajout par le vendeur jusqu’au catalogue public', async () => {
   const vue = (await gestion('GET', '/api/gestion')).d.articles[0];
   assert.equal((await gestion('PATCH', `/api/gestion/articles/${vue.id}`, { statut: 'en-ligne', modifie: vue.modifie })).statut, 200);
   const c = await catalogue();
-  assert.deepEqual(c.boutiques, [{ id: 'maison-ete', nom: 'Maison Été', quartier: '', texte: '' }]);
+  assert.deepEqual(c.boutiques, [{ id: 'maison-ete', nom: 'Maison Été', quartier: '', texte: '', logo: '' }]);
   assert.deepEqual(c.articles[0].offres, [{ boutique: a.id, prix: 9000, tailles: ['M', 'L'], stock: 2, etat: 'Bon état' }]);
   assert.equal(c.articles[0].photos[0], `${O}/photos/${p}`);
   const image = await appeler('GET', `/photos/${p}-480`);
@@ -170,6 +170,35 @@ test('seules les vraies photos sont acceptées, et les oubliées sont effacées'
   await envoyerPhoto(va);
   assert.equal(env.PHOTOS.m.has(`${oubliee}-960`), false);
   assert.equal(env.PHOTOS.m.has(`${gardee}-960`), true);
+});
+
+test('chacun change le logo de sa boutique, Awouvi celui de toutes', async () => {
+  const { appeler, gestion, a, b, va, vb, env } = await marche();
+  const envoi = (octets = JPEG) => { const f = new FormData(); f.append('p240', new File([octets], 'x.jpg')); return f; };
+  const deVa = (await va('PUT', '/api/logo', envoi())).d.logo;
+  assert.equal((await va('GET', '/api/moi')).d.boutique.logo, deVa);
+  assert.equal((await vb('GET', '/api/moi')).d.boutique.logo, '');
+  assert.equal((await appeler('GET', `/photos/${deVa}-240`)).statut, 200);
+
+  const deGestion = (await gestion('PUT', `/api/gestion/boutiques/${a.id}/logo`, envoi())).d.logo;
+  assert.equal((await va('GET', '/api/moi')).d.boutique.logo, deGestion);
+  assert.equal(env.PHOTOS.m.has(`${deVa}-240`), false, 'l’ancien logo est effacé');
+
+  // Le ménage des photos oubliées laisse le logo.
+  env.DB.sqlite.exec('UPDATE photos SET creee = 0');
+  const p = (await envoyerPhoto(va)).d.id;
+  assert.equal(env.PHOTOS.m.has(`${deGestion}-240`), true);
+  await gestion('PUT', '/api/gestion/reglages', { ouvert: true, validation: false });
+  await va('POST', '/api/articles', veste([p]));
+  assert.equal((await appeler('GET', '/api/catalogue')).d.boutiques[0].logo, `${O}/photos/${deGestion}-240`);
+
+  assert.equal((await vb('PUT', `/api/gestion/boutiques/${a.id}/logo`, envoi())).statut, 403);
+  assert.equal((await gestion('PUT', '/api/logo', envoi())).statut, 403);
+  assert.equal((await gestion('PUT', '/api/gestion/boutiques/inconnue/logo', envoi())).statut, 404);
+  assert.equal((await gestion('PUT', `/api/gestion/boutiques/${b.id}/logo`, envoi(new TextEncoder().encode('<svg onload=x>')))).statut, 400);
+  assert.equal((await gestion('GET', '/api/gestion')).d.boutiques.find((x) => x.id === b.id).logo, '');
+  assert.equal((await va('DELETE', '/api/logo')).d.logo, '');
+  assert.equal(env.PHOTOS.m.has(`${deGestion}-240`), false);
 });
 
 test('supprimer un article efface ses photos', async () => {

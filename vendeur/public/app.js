@@ -1,4 +1,4 @@
-import { reduire } from './photo.js';
+import { reduire, reduireLogo } from './photo.js';
 
 const SITE = 'https://awouvi.pierredegboevi.com/';
 const PHOTOS_MAX = 4;
@@ -17,6 +17,27 @@ const nombre = (t) => (/^\d+$/.test(t = String(t).replace(/[\s.\u202f\u00a0]/g, 
 let moi = null;        // réponse de /api/moi
 let donnees = null;    // réponse de /api/gestion
 let invitation = null; // code tout juste créé, montré une seule fois
+
+// La page publique d'une boutique : l'adresse à mettre dans une bio ou un statut.
+const pageDe = (b) => `${SITE}#b-${b.id}`;
+async function copierLien(b, visible) {
+  const lien = pageDe(b);
+  try { await navigator.clipboard.writeText(lien); } catch { avertir(lien); return; }
+  avertir(visible ? 'Lien copié' : 'Lien copié. La page s’ouvrira quand un article sera en ligne sur Awouvi.');
+}
+
+// Le logo, à toucher pour en choisir un autre.
+const boutonLogo = (b) => `<span class="logo${b.logo ? '' : ' ajout'}">${b.logo ? `<img src="${image(b.logo, 240)}" alt="" width="64" height="64">` : `${icone('photo')}<span>Logo</span>`}<input class="fichiers" type="file" accept="image/*" data-logo aria-label="${b.logo ? 'Changer' : 'Ajouter'} le logo de ${esc(b.nom)}"></span>`;
+async function envoyerLogo(champ, chemin) {
+  const zone = champ.closest('.logo');
+  zone.classList.add('envoi');
+  champ.disabled = true;
+  try {
+    const f = new FormData();
+    f.append('p240', await reduireLogo(champ.files[0]));
+    return (await api('PUT', chemin, f)).logo;
+  } finally { zone.classList.remove('envoi'); champ.disabled = false; champ.value = ''; }
+}
 
 let minuterie;
 function avertir(texte) {
@@ -261,16 +282,37 @@ function maBoutique() {
     titre: 'Ma boutique',
     html: `
     <h1>Ma boutique</h1>
+    <div class="identite" id="identite">${boutonLogo(b)}<div><strong>Logo de la boutique</strong><small>${b.logo ? 'Touchez l’image pour la changer.' : 'Il s’affiche sur votre page Awouvi, à côté du nom.'}</small>
+      ${b.logo ? '<button class="discret danger" type="button" id="oter-logo">Retirer le logo</button>' : ''}</div></div>
     <form class="formulaire" id="boutique">
       <div class="champ"><label for="quartier">Quartier</label><input id="quartier" name="quartier" maxlength="40" value="${esc(b.quartier)}" placeholder="Adidogomé"></div>
       <div class="champ"><label for="texte">Présentation</label><textarea id="texte" name="texte" rows="3" maxlength="160" placeholder="Ce que vous vendez, en une phrase">${esc(b.texte)}</textarea></div>
       <p class="erreur" role="alert"></p>
       <button class="bouton large">Enregistrer</button>
     </form>
-    ${publiee ? `<p class="note"><a href="${SITE}#b-${b.id}" target="_blank" rel="noopener">Voir ma page sur Awouvi</a></p>` : ''}
+    <section class="bloc"><h2>Le lien de ma boutique</h2>
+      <p class="doux">Mettez-le dans votre bio TikTok et vos statuts : vos clients arrivent directement sur vos articles.</p>
+      <div class="lien"><input id="lien" readonly value="${esc(pageDe(b))}" aria-label="Lien de ma boutique"><button class="bouton" type="button" id="copier-lien">${icone('lien')}Copier</button></div>
+      <p class="note">${publiee ? `<a href="${esc(pageDe(b))}" target="_blank" rel="noopener">Voir ma page sur Awouvi</a>` : 'Votre page s’ouvrira dès qu’un de vos articles sera en ligne sur Awouvi.'}</p></section>
     <p class="bloc"><button class="discret" type="button" id="sortir">Se déconnecter</button></p>`,
     apres() {
       const f = $('#boutique');
+      // On ne redessine que cette zone : le texte en cours de saisie reste.
+      const changer = async (faire, dit) => {
+        try { b.logo = await faire(); } catch (err) { avertir(err.message); return; }
+        const neuf = document.createElement('template');
+        neuf.innerHTML = maBoutique().html;
+        $('#identite').replaceWith($('#identite', neuf.content));
+        brancher();
+        avertir(dit);
+      };
+      const brancher = () => {
+        $('[data-logo]').addEventListener('change', (e) => { if (e.target.files.length) changer(() => envoyerLogo(e.target, 'logo'), 'Logo enregistré'); });
+        $('#oter-logo')?.addEventListener('click', () => changer(async () => (await api('DELETE', 'logo')).logo, 'Logo retiré'));
+      };
+      brancher();
+      $('#lien').addEventListener('focus', (e) => e.target.select());
+      $('#copier-lien').addEventListener('click', () => copierLien(b, publiee));
       f.addEventListener('submit', (e) => {
         e.preventDefault();
         envoyer($('button', f), async () => {
@@ -295,6 +337,8 @@ function preparerSortie() {
 
 // ---------- Gestion Awouvi ----------
 const boutiqueDe = (id) => donnees.boutiques.find((b) => b.id === id);
+// Le site ne montre une boutique que si elle est active, avec un article en ligne et le catalogue ouvert.
+const estPublique = (b) => donnees.reglages.ouvert && b.active && donnees.articles.some((a) => a.boutique === b.id && a.statut === 'en-ligne');
 const recharger = async () => { donnees = await api('GET', 'gestion'); afficher(); };
 
 const aRelire = (a) => `
@@ -359,8 +403,9 @@ function gestionBoutiques() {
       <div class="actions"><a class="bouton" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(messageInvitation(invitation))}">Envoyer sur WhatsApp</a><button class="bouton second" type="button" id="copier">Copier</button></div></section>` : ''}
     ${donnees.boutiques.length ? `<ul class="boutiques">${donnees.boutiques.map((b) => {
       const n = donnees.articles.filter((a) => a.boutique === b.id).length;
-      return `<li><div><h3>${esc(b.nom)}</h3><small>${[b.quartier, `${n} article${n > 1 ? 's' : ''}`, b.active ? '' : 'en pause, cachée du site'].filter(Boolean).map(esc).join(' · ')}</small></div>
-        <div class="boutons" data-id="${b.id}"><button class="discret" type="button" data-code>Nouveau code</button><button class="discret" type="button" data-pause>${b.active ? 'Mettre en pause' : 'Réactiver'}</button></div></li>`;
+      return `<li data-id="${b.id}">${boutonLogo(b)}<div class="qui"><h3>${esc(b.nom)}</h3><small>${[b.quartier, `${n} article${n > 1 ? 's' : ''}`, b.active ? '' : 'en pause, cachée du site'].filter(Boolean).map(esc).join(' · ')}</small></div>
+        <button class="rond" type="button" data-lien aria-label="Copier le lien de la page de ${esc(b.nom)}" title="Copier le lien de la page">${icone('lien')}</button>
+        <div class="boutons"><button class="discret" type="button" data-code>Nouveau code</button><button class="discret" type="button" data-pause>${b.active ? 'Mettre en pause' : 'Réactiver'}</button>${b.logo ? '<button class="discret" type="button" data-oter-logo>Retirer le logo</button>' : ''}</div></li>`;
     }).join('')}</ul>` : ''}
     <section class="bloc"><h2>Créer une boutique</h2>
       <form class="formulaire" id="creer">
@@ -382,8 +427,11 @@ function gestionBoutiques() {
       $('.boutiques')?.addEventListener('click', (e) => {
         const b = e.target.closest('button');
         if (!b) return;
-        const boutique = boutiqueDe(b.parentElement.dataset.id);
-        if ('pause' in b.dataset) {
+        const boutique = boutiqueDe(b.closest('li').dataset.id);
+        if ('lien' in b.dataset) copierLien(boutique, estPublique(boutique));
+        else if ('oterLogo' in b.dataset) {
+          envoyer(b, async () => { await api('DELETE', `gestion/boutiques/${boutique.id}/logo`); await recharger(); avertir('Logo retiré'); });
+        } else if ('pause' in b.dataset) {
           envoyer(b, async () => { await api('PATCH', `gestion/boutiques/${boutique.id}`, { active: !boutique.active }); await recharger(); });
         } else if (!b.dataset.sur) {
           b.dataset.sur = '1';
@@ -391,6 +439,14 @@ function gestionBoutiques() {
         } else {
           envoyer(b, async () => montrer({ nom: boutique.nom, ...await api('POST', `gestion/boutiques/${boutique.id}/code`, {}) }));
         }
+      });
+      $('.boutiques')?.addEventListener('change', async (e) => {
+        if (!e.target.files?.length) return;
+        try {
+          await envoyerLogo(e.target, `gestion/boutiques/${e.target.closest('li').dataset.id}/logo`);
+          await recharger();
+          avertir('Logo enregistré');
+        } catch (err) { avertir(err.message); }
       });
     },
   };
