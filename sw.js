@@ -1,12 +1,12 @@
 // Hors connexion.
 // - Page, code et catalogue : réseau d'abord (prix à jour), copie gardée si le réseau
-//   manque ou tarde. Aucun numéro de version à changer à la main.
+//   manque ou tarde, ou si le site répond par une erreur. Aucun numéro de version à changer à la main.
 // - Photos et polices : copie d'abord, pour économiser les données.
 //   Pour remplacer une photo, donnez-lui un nouveau nom de fichier.
-const CACHE = 'awouvi-1';
+const CACHE = 'awouvi-2';
 const ATTENTE = 4000;
 const BASE = [
-  './', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
+  './', '404.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
   'polices/epilogue.woff2', 'polices/figtree.woff2', 'img/icones/icone.svg',
 ];
 
@@ -30,8 +30,10 @@ async function reseauDabord(e) {
   e.waitUntil(reseau.then((r) => garder(cle, r.clone())).catch(() => {}));
   const copie = await caches.match(cle);
   if (!copie) return reseau;
+  // Une page redirigée n'est pas une panne : le navigateur suit la redirection.
+  const utilisable = (r) => (r.ok || r.type === 'opaqueredirect' ? r : copie);
   const delai = new Promise((ok) => setTimeout(ok, ATTENTE, copie));
-  return Promise.race([reseau.catch(() => copie), delai]);
+  return Promise.race([reseau.then(utilisable).catch(() => copie), delai]);
 }
 
 async function copieDabord(e) {
@@ -52,8 +54,12 @@ async function copieDabord(e) {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // Seule la page d'accueil est l'appli ; une autre adresse suit le réseau (page 404).
-  if (e.request.mode === 'navigate' && url.pathname !== new URL('./', self.registration.scope).pathname && !url.pathname.endsWith('/index.html')) return;
+  // Seule la page d'accueil est l'appli ; une autre adresse suit le réseau, et la page
+  // 404 gardée s'affiche si le réseau manque.
+  if (e.request.mode === 'navigate' && url.pathname !== new URL('./', self.registration.scope).pathname && !url.pathname.endsWith('/index.html')) {
+    e.respondWith(fetch(e.request).catch(() => caches.match('404.html')));
+    return;
+  }
   e.respondWith(/\.(webp|jpg|png|svg|woff2)$/.test(url.pathname) ? copieDabord(e) : reseauDabord(e));
 });
 

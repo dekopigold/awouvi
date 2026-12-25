@@ -1,24 +1,22 @@
-import { SITE, UNIVERS, VENDEURS, ARTICLES } from './data.js';
+import { SITE, UNIVERS, BOUTIQUES, ARTICLES } from './data.js';
 import {
-  formatPrix, filtrer, resteEnStock, ajouter, enlever, nettoyer,
-  nombreArticles, grouperParVendeur, messageCommande, lienWhatsApp,
+  formatPrix, filtrer, offresTriees, offresDisponibles, prixMinimum, taillesDe, comparerTailles,
+  resteEnStock, ajouter, enlever, nettoyer, nombreArticles, grouperParBoutique, totalGroupes,
+  messageCommande, lienWhatsApp,
 } from './commande.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const contenu = $('#contenu');
-const plusieursVendeurs = VENDEURS.length > 1;
-const TAILLES = [...new Set(ARTICLES.flatMap((a) => a.tailles))]
-  .sort((a, b) => ordreTaille(a) - ordreTaille(b) || a.localeCompare(b, 'fr', { numeric: true }));
-
-function ordreTaille(t) {
-  const i = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'].indexOf(t);
-  return i < 0 ? 99 : i;
-}
+const TAILLES = [...new Set(ARTICLES.flatMap(taillesDe))].sort(comparerTailles);
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icone = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
-const vendeurDe = (a) => VENDEURS.find((v) => v.id === a.vendeur);
+const boutiqueDe = (id) => BOUTIQUES.find((b) => b.id === id);
 const universDe = (a) => UNIVERS.find((u) => u.id === a.univers);
+const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+const versAwouvi = (texte) => lienWhatsApp(SITE.whatsapp, texte);
+const sansNumero = SITE.whatsapp ? ''
+  : '<small>Le numéro d’Awouvi n’est pas encore renseigné : WhatsApp vous laissera choisir le contact.</small>';
 
 // ---------- Mémoire du téléphone ----------
 // Le stockage peut être refusé (navigation privée) : l'appli marche quand même.
@@ -63,20 +61,26 @@ function avertir(texte) {
 const photo = (nom, alt, tailles, extra = 'loading="lazy"') =>
   `<img src="img/produits/${nom}-480.webp" srcset="img/produits/${nom}-480.webp 480w, img/produits/${nom}-960.webp 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`;
 
-const etiquette = (a) => `<span class="etiquette ${a.univers}">${formatPrix(a.prix)}</span>`;
+const etiquette = (univers, prix, avant = '') => `<span class="etiquette ${univers}">${avant}${formatPrix(prix)}</span>`;
+
+const etiquetteArticle = (a) => etiquette(a.univers, prixMinimum(a), offresDisponibles(a).length > 1 ? 'dès ' : '');
 
 const boutonFavori = (a) => {
   const oui = favoris.includes(a.id);
   return `<button class="coeur" type="button" data-favori="${a.id}" aria-pressed="${oui}" aria-label="${oui ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${esc(a.nom)}">${icone('favoris')}</button>`;
 };
 
-const detailCarte = (a) =>
-  a.stock < 1 ? 'Vendu' : `${a.tailles.length > 1 ? 'Tailles' : 'Taille'} ${esc(a.tailles.join(', '))}${a.stock === 1 ? ' · pièce unique' : ''}`;
+const detailCarte = (a) => {
+  const n = offresDisponibles(a).length;
+  if (!n) return 'Vendu';
+  const tailles = taillesDe(a);
+  return `${tailles.length > 1 ? 'Tailles' : 'Taille'} ${esc(tailles.join(', '))}<br>${pluriel(n, 'boutique')}`;
+};
 
 const carte = (a) => `
-  <li class="carte${a.stock < 1 ? ' vendu' : ''}">
+  <li class="carte${offresDisponibles(a).length ? '' : ' vendu'}">
     <a href="#a-${a.id}">
-      <span class="cliche">${photo(a.photos[0], '', '(min-width: 1000px) 290px, (min-width: 640px) 33vw, 50vw')}${etiquette(a)}</span>
+      <span class="cliche">${photo(a.photos[0], '', '(min-width: 1000px) 290px, (min-width: 640px) 33vw, 50vw')}${etiquetteArticle(a)}</span>
       <strong>${esc(a.nom)}</strong>
       <small>${detailCarte(a)}</small>
     </a>
@@ -101,7 +105,7 @@ function accueil() {
       </picture>
       <div class="cadre">
         <h1>Vintage, stock et lin, sur le même portant.</h1>
-        <p>${plusieursVendeurs ? 'Les vêtements de plusieurs vendeurs de Lomé.' : 'Des vêtements choisis à Lomé.'} Vous choisissez ici, vous commandez sur WhatsApp.</p>
+        <p>Choisissez un vêtement, voyez les boutiques de Lomé qui l’ont, et commandez sur WhatsApp. Awouvi fait le lien.</p>
         <div class="actions">
           <a class="bouton clair" href="#articles">Voir les articles</a>
           <button class="bouton contour" type="button" id="installer" hidden>Installer l’appli</button>
@@ -118,33 +122,33 @@ function accueil() {
 
     <section class="bloc">
       <div class="entete"><h2>À découvrir</h2><a href="#articles">Tous les articles (${ARTICLES.length})</a></div>
-      ${grille(ARTICLES.filter((a) => a.stock > 0).slice(0, 8))}
+      ${grille(ARTICLES.filter((a) => offresDisponibles(a).length).slice(0, 8))}
     </section>
 
-    ${plusieursVendeurs ? `<section class="bloc">
-      <h2>Les vendeurs</h2>
-      <ul class="vendeurs">${VENDEURS.map((v) => {
-        const siens = ARTICLES.filter((a) => a.vendeur === v.id);
-        return `<li><a href="#v-${v.id}"><span class="pile">${siens.slice(0, 3).map((a) => photo(a.photos[0], '', '120px')).join('')}</span><strong>${esc(v.nom)}</strong><small>${siens.length} articles${v.quartier ? ` · ${esc(v.quartier)}` : ''}</small></a></li>`;
+    <section class="bloc">
+      <h2>Les boutiques</h2>
+      <ul class="boutiques">${BOUTIQUES.map((b) => {
+        const siens = filtrer(ARTICLES, { boutique: b.id });
+        return `<li><a href="#b-${b.id}"><span class="pile">${siens.slice(0, 3).map((a) => photo(a.photos[0], '', '120px')).join('')}</span><strong>${esc(b.nom)}</strong><small>${pluriel(siens.length, 'article')}${b.quartier ? ` · ${esc(b.quartier)}` : ''}</small></a></li>`;
       }).join('')}</ul>
-    </section>` : ''}
+    </section>
 
     <section class="bloc comment">
-      <h2>Commander sans payer en ligne</h2>
+      <h2>Awouvi fait le pont</h2>
       <ol>
-        <li><strong>Remplissez le panier</strong>Choisissez les articles et les tailles qui vous plaisent.</li>
-        <li><strong>Envoyez la commande</strong>Le message WhatsApp est déjà écrit${plusieursVendeurs ? ', un par vendeur' : ''}.</li>
-        <li><strong>Convenez de la suite</strong>La livraison et le paiement se décident avec ${plusieursVendeurs ? 'le vendeur' : 'nous'}, dans la conversation.</li>
+        <li><strong>Choisissez le vêtement</strong>Sa page montre les boutiques qui l’ont, avec leur prix et leurs tailles.</li>
+        <li><strong>Commandez à Awouvi</strong>Le message WhatsApp est déjà écrit, avec la boutique que vous avez choisie.</li>
+        <li><strong>On s’occupe de la boutique</strong>Awouvi lui transmet la commande et revient vers vous pour la livraison et le paiement.</li>
       </ol>
     </section>
 
-    ${plusieursVendeurs ? `<section class="appel">
+    <section class="appel">
       <div class="cadre">
         <h2>Vous vendez des vêtements sur TikTok ?</h2>
-        <p>Montrez vos articles sur Awouvi. Vos clients les retrouvent même quand la vidéo est passée, et la commande arrive sur votre WhatsApp.</p>
-        <a class="bouton clair" target="_blank" rel="noopener" href="${esc(lienWhatsApp(SITE.whatsapp, 'Bonjour, je vends des vêtements et je voudrais présenter mes articles sur Awouvi.'))}">${icone('whatsapp')}Proposer ma boutique</a>
+        <p>Montrez vos articles sur Awouvi. Vos clients les retrouvent même quand la vidéo est passée, et nous vous transmettons leurs commandes.</p>
+        <a class="bouton clair" target="_blank" rel="noopener" href="${esc(versAwouvi('Bonjour, je vends des vêtements et je voudrais présenter mes articles sur Awouvi.'))}">${icone('whatsapp')}Proposer ma boutique</a>
       </div>
-    </section>` : ''}`,
+    </section>`,
     apres: preparerInstallation,
   };
 }
@@ -187,12 +191,35 @@ function articles() {
   };
 }
 
+function blocOffre(a, o) {
+  const b = boutiqueDe(o.boutique);
+  const unique = o.tailles.length === 1;
+  const dispo = o.stock < 1 ? 'Vendu' : o.stock === 1 ? 'Pièce unique' : `${o.stock} pièces`;
+  return `
+    <li class="offre${o.stock < 1 ? ' epuisee' : ''}">
+      <form data-boutique="${o.boutique}">
+        <div class="tete-offre">
+          <div><h3><a href="#b-${b.id}">${esc(b.nom)}</a></h3><small>${[b.quartier, o.etat, dispo].filter(Boolean).map(esc).join(' · ')}</small></div>
+          ${etiquette(a.univers, o.prix)}
+        </div>
+        ${o.stock < 1 ? '' : `
+        <fieldset class="tailles"><legend class="cache">Taille chez ${esc(b.nom)}</legend>
+          ${o.tailles.map((t) => `<label class="puce"><input type="radio" name="taille" value="${esc(t)}"${unique ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}
+        </fieldset>
+        <p class="erreur" role="alert"></p>
+        <div class="actions">
+          <a class="bouton commander" target="_blank" rel="noopener" href="${esc(versAwouvi(''))}" aria-label="Commander chez ${esc(b.nom)}">${icone('whatsapp')}Commander</a>
+          <button class="bouton second" aria-label="Ajouter au panier, ${esc(b.nom)}">Ajouter au panier</button>
+        </div>`}
+      </form>
+    </li>`;
+}
+
 function article(id) {
   const a = ARTICLES.find((x) => x.id === id);
   if (!a) return introuvable();
-  const v = vendeurDe(a);
-  const autres = ARTICLES.filter((x) => x.id !== a.id && x.univers === a.univers && x.stock > 0).slice(0, 4);
-  const unique = a.tailles.length === 1;
+  const autres = ARTICLES.filter((x) => x.id !== a.id && x.univers === a.univers && offresDisponibles(x).length).slice(0, 4);
+  const n = offresDisponibles(a).length;
   return {
     titre: a.nom,
     html: `
@@ -200,49 +227,57 @@ function article(id) {
       ${retour('#articles', 'Articles')}
       <div class="photos">${a.photos.map((p, i) => photo(p, i ? `${a.nom}, photo ${i + 1}` : a.nom, '(min-width: 900px) 520px, 100vw', i ? 'loading="lazy"' : '')).join('')}</div>
       <div class="infos">
-        <h1>${esc(a.nom)}</h1>
-        ${etiquette(a)}
-        <form id="ajout">
-          <fieldset class="tailles"${a.stock < 1 ? ' disabled' : ''}><legend>Taille</legend>
-            ${a.tailles.map((t) => `<label class="puce"><input type="radio" name="taille" value="${esc(t)}"${unique ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}
-          </fieldset>
-          <p class="erreur" id="erreur" role="alert"></p>
-          <div class="actions">
-            <button class="bouton" id="bouton-ajout"></button>
-            ${boutonFavori(a)}
-            <button class="coeur" type="button" id="partager" aria-label="Partager cet article">${icone('partager')}</button>
-          </div>
-        </form>
-        <a class="voir-panier" href="#panier" id="voir-panier" hidden>Voir le panier</a>
+        <div class="titre">
+          <h1>${esc(a.nom)}</h1>
+          ${boutonFavori(a)}
+          <button class="coeur" type="button" id="partager" aria-label="Partager cet article">${icone('partager')}</button>
+        </div>
         <p class="description">${esc(a.texte)}</p>
-        <dl>
-          <div><dt>Univers</dt><dd>${esc(universDe(a).nom)}</dd></div>
-          ${a.etat ? `<div><dt>État</dt><dd>${esc(a.etat)}</dd></div>` : ''}
-          <div><dt>Disponible</dt><dd>${a.stock < 1 ? 'Vendu' : a.stock === 1 ? 'Pièce unique' : `${a.stock} pièces`}</dd></div>
-          ${plusieursVendeurs ? `<div><dt>Vendeur</dt><dd><a href="#v-${v.id}">${esc(v.nom)}</a></dd></div>` : ''}
-        </dl>
         ${a.tiktok ? `<a class="lien-video" target="_blank" rel="noopener" href="${esc(a.tiktok)}">${icone('video')}Voir la vidéo TikTok</a>` : ''}
+        <h2>${n ? `${pluriel(n, 'boutique')} ${n > 1 ? 'l’ont' : 'l’a'} en stock` : 'Vendu partout'}</h2>
+        <ul class="offres">${offresTriees(a).map((o) => blocOffre(a, o)).join('')}</ul>
+        ${n ? '<p class="relais">Votre commande arrive chez Awouvi, qui la transmet à la boutique.</p>' + sansNumero : ''}
+        <a class="voir-panier" href="#panier" id="voir-panier" hidden>Voir le panier</a>
       </div>
     </article>
     ${autres.length ? `<section class="bloc"><h2>Aussi en ${esc(universDe(a).nom.toLowerCase())}</h2>${grille(autres)}</section>` : ''}`,
     apres() {
-      const bouton = $('#bouton-ajout');
+      const tailleDe = (f) => new FormData(f).get('taille');
       const maj = () => {
-        const reste = resteEnStock(panier, a);
-        bouton.disabled = !reste;
-        bouton.textContent = a.stock < 1 ? 'Vendu' : reste ? 'Ajouter au panier' : 'Tout est dans le panier';
+        for (const f of document.querySelectorAll('.offre form')) {
+          const bouton = $('button', f);
+          if (!bouton) continue;
+          const boutique = f.dataset.boutique;
+          const reste = resteEnStock(panier, a, boutique);
+          bouton.disabled = !reste;
+          bouton.textContent = reste ? 'Ajouter au panier' : 'Dans le panier';
+          const taille = tailleDe(f);
+          if (taille) {
+            const groupes = grouperParBoutique(ajouter([], a, boutique, taille), ARTICLES, BOUTIQUES);
+            $('.commander', f).href = versAwouvi(messageCommande(groupes, client, SITE.nom));
+          }
+        }
         $('#voir-panier').hidden = !panier.some((l) => l.article === a.id);
       };
-      $('#ajout').addEventListener('submit', (e) => {
+      const tailleChoisie = (f) => {
+        const taille = tailleDe(f);
+        $('.erreur', f).textContent = taille ? '' : 'Choisissez d’abord une taille.';
+        return taille;
+      };
+      const liste = $('.offres');
+      liste.addEventListener('submit', (e) => {
         e.preventDefault();
-        const taille = new FormData(e.target).get('taille');
-        $('#erreur').textContent = taille ? '' : 'Choisissez d’abord une taille.';
+        const taille = tailleChoisie(e.target);
         if (!taille) return;
-        changerPanier(ajouter(panier, a, taille));
+        changerPanier(ajouter(panier, a, e.target.dataset.boutique, taille));
         avertir(`Ajouté au panier, taille ${taille}`);
         maj();
       });
-      $('#ajout').addEventListener('change', () => { $('#erreur').textContent = ''; });
+      liste.addEventListener('click', (e) => {
+        const lien = e.target.closest('.commander');
+        if (lien && !tailleChoisie(lien.closest('form'))) e.preventDefault();
+      });
+      liste.addEventListener('change', (e) => { $('.erreur', e.target.form).textContent = ''; maj(); });
       $('#partager').addEventListener('click', () => partager(a));
       maj();
     },
@@ -252,7 +287,7 @@ function article(id) {
 async function partager(a) {
   const url = location.href;
   try {
-    if (navigator.share) return await navigator.share({ title: a.nom, text: `${a.nom}, ${formatPrix(a.prix)}`, url });
+    if (navigator.share) return await navigator.share({ title: a.nom, text: `${a.nom}, ${offresDisponibles(a).length > 1 ? 'dès ' : ''}${formatPrix(prixMinimum(a))}`, url });
     await navigator.clipboard.writeText(url);
     avertir('Lien copié');
   } catch (e) {
@@ -260,21 +295,20 @@ async function partager(a) {
   }
 }
 
-function vendeur(id) {
-  const v = VENDEURS.find((x) => x.id === id);
-  if (!v || !plusieursVendeurs) return introuvable();
+function pageBoutique(id) {
+  const b = boutiqueDe(id);
+  if (!b) return introuvable();
   return {
-    titre: v.nom,
+    titre: b.nom,
     html: `
     <section class="bloc">
       ${retour('#accueil', 'Accueil')}
-      <h1>${esc(v.nom)}</h1>
-      <p class="chapeau">${esc(v.texte)}${v.quartier ? ` ${esc(v.quartier)}.` : ''}</p>
+      <h1>${esc(b.nom)}</h1>
+      <p class="chapeau">${esc(b.texte)}${b.quartier ? ` ${esc(b.quartier)}.` : ''}</p>
       <div class="actions">
-        <a class="bouton" target="_blank" rel="noopener" href="${esc(lienWhatsApp(v.whatsapp, `Bonjour, j’ai vu vos articles sur ${SITE.nom}.`))}">${icone('whatsapp')}Écrire sur WhatsApp</a>
-        ${v.tiktok ? `<a class="bouton second" target="_blank" rel="noopener" href="${esc(v.tiktok)}">${icone('video')}Voir le TikTok</a>` : ''}
+        <a class="bouton" target="_blank" rel="noopener" href="${esc(versAwouvi(`Bonjour ${SITE.nom}, j’ai une question sur les articles de « ${b.nom} ».`))}">${icone('whatsapp')}Poser une question à Awouvi</a>
       </div>
-      ${grille(filtrer(ARTICLES, { vendeur: v.id }))}
+      ${grille(filtrer(ARTICLES, { boutique: b.id }))}
     </section>`,
   };
 }
@@ -289,48 +323,49 @@ function pageFavoris() {
 }
 
 function pagePanier() {
-  const groupes = grouperParVendeur(panier, ARTICLES, VENDEURS);
+  const groupes = grouperParBoutique(panier, ARTICLES, BOUTIQUES);
   if (!groupes.length) {
     return {
       titre: 'Panier',
       html: `<section class="bloc"><h1>Panier</h1>${vide('Votre panier est vide', 'Ajoutez un article et sa taille, puis envoyez la commande sur WhatsApp.', '#articles', 'Voir les articles')}</section>`,
     };
   }
-  const lien = (g) => lienWhatsApp(g.vendeur.whatsapp, messageCommande(g, client, SITE.nom));
-  const nomme = (g) => (plusieursVendeurs ? esc(g.vendeur.nom) : SITE.nom);
+  const lien = () => versAwouvi(messageCommande(groupes, client, SITE.nom));
+  const cle = (l) => `data-article="${l.article.id}" data-boutique="${l.boutique}" data-taille="${esc(l.taille)}"`;
   return {
     titre: 'Panier',
     html: `
     <section class="bloc panier">
       <h1>Panier</h1>
-      ${groupes.length > 1 ? `<p class="chapeau">Vos articles viennent de ${groupes.length} vendeurs : envoyez une commande à chacun.</p>` : ''}
+      <p class="chapeau">Une seule commande, envoyée à Awouvi. Nous la transmettons ${groupes.length > 1 ? `aux ${groupes.length} boutiques` : 'à la boutique'}.</p>
       <details class="client"${matchMedia('(min-width: 901px)').matches || client.nom || client.quartier ? ' open' : ''}>
-      <summary>Nom et quartier (facultatif)</summary>
-      <form id="client">
-        <label>Votre nom <input id="c-nom" name="nom" autocomplete="name" value="${esc(client.nom)}"></label>
-        <label>Quartier <input id="c-quartier" name="quartier" autocomplete="address-level3" value="${esc(client.quartier)}"></label>
-        <label>Précision <textarea id="c-note" name="note" rows="2" placeholder="Couleur, heure, repère…">${esc(client.note)}</textarea></label>
-        <small>Ces informations restent sur ce téléphone et sont ajoutées à votre message WhatsApp.</small>
-      </form></details>
+        <summary>Nom et quartier (facultatif)</summary>
+        <form id="client">
+          <label>Votre nom <input id="c-nom" name="nom" autocomplete="name" value="${esc(client.nom)}"></label>
+          <label>Quartier <input id="c-quartier" name="quartier" autocomplete="address-level3" value="${esc(client.quartier)}"></label>
+          <label>Précision <textarea id="c-note" name="note" rows="2" placeholder="Couleur, heure, repère…">${esc(client.note)}</textarea></label>
+          <small>Ces informations restent sur ce téléphone et sont ajoutées à votre message WhatsApp.</small>
+        </form>
+      </details>
       <div class="commandes">
-      ${groupes.map((g) => `
-        <section class="commande" data-vendeur="${g.vendeur.id}">
-          <h2>${nomme(g)}</h2>
+        ${groupes.map((g) => `
+        <section class="commande">
+          <h2>${esc(g.boutique.nom)}</h2>
           <ul>${g.lignes.map((l) => `
             <li>
               <a href="#a-${l.article.id}">${photo(l.article.photos[0], '', '80px')}</a>
-              <div><a href="#a-${l.article.id}"><strong>${esc(l.article.nom)}</strong></a><small>Taille ${esc(l.taille)}</small><b>${formatPrix(l.article.prix * l.quantite)}</b></div>
+              <div><a href="#a-${l.article.id}"><strong>${esc(l.article.nom)}</strong></a><small>Taille ${esc(l.taille)}</small><b>${formatPrix(l.prix * l.quantite)}</b></div>
               <div class="quantite" role="group" aria-label="Quantité : ${esc(l.article.nom)}, taille ${esc(l.taille)}">
-                <button type="button" data-moins="${l.article.id}" data-taille="${esc(l.taille)}" aria-label="${l.quantite === 1 ? 'Retirer' : 'Un de moins'}">${icone('moins')}</button>
+                <button type="button" data-action="moins" ${cle(l)} aria-label="${l.quantite === 1 ? 'Retirer' : 'Un de moins'}">${icone('moins')}</button>
                 <span>${l.quantite}</span>
-                <button type="button" data-plus="${l.article.id}" data-taille="${esc(l.taille)}" aria-label="Un de plus"${resteEnStock(panier, l.article) ? '' : ' disabled'}>${icone('plus')}</button>
+                <button type="button" data-action="plus" ${cle(l)} aria-label="Un de plus"${resteEnStock(panier, l.article, l.boutique) ? '' : ' disabled'}>${icone('plus')}</button>
               </div>
             </li>`).join('')}</ul>
-          <p class="total"><span>Total des articles</span><strong>${formatPrix(g.total)}</strong></p>
-          <a class="bouton whatsapp" target="_blank" rel="noopener" data-envoi="${g.vendeur.id}" href="${esc(lien(g))}">${icone('whatsapp')}Envoyer sur WhatsApp</a>
-          ${g.vendeur.whatsapp ? '' : '<small>Le numéro du vendeur n’est pas encore renseigné : WhatsApp vous laissera choisir le contact.</small>'}
-          <button class="discret" type="button" data-vider="${g.vendeur.id}" hidden>Commande envoyée, retirer ces articles</button>
         </section>`).join('')}
+        <p class="total"><span>Total des articles</span><strong>${formatPrix(totalGroupes(groupes))}</strong></p>
+        <a class="bouton envoyer" id="envoyer" target="_blank" rel="noopener" href="${esc(lien())}">${icone('whatsapp')}Commander sur WhatsApp</a>
+        ${sansNumero}
+        <button class="discret" type="button" id="vider" hidden>Commande envoyée, vider le panier</button>
       </div>
     </section>`,
     apres() {
@@ -338,22 +373,23 @@ function pagePanier() {
       $('#client').addEventListener('input', (e) => {
         client[e.target.name] = e.target.value;
         memoire.ecrire('client', client);
-        for (const g of groupes) $(`[data-envoi="${g.vendeur.id}"]`).href = lien(g);
+        $('#envoyer').href = lien();
       });
+      // On ne sait pas si le message est vraiment parti : c'est le client qui le dit.
+      $('#envoyer').addEventListener('click', () => { $('#vider').hidden = false; });
+      $('#vider').addEventListener('click', () => { changerPanier([]); afficher(); contenu.focus(); });
       $('.commandes').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-plus],[data-moins],[data-vider],[data-envoi]');
+        const b = e.target.closest('[data-action]');
         if (!b) return;
-        const { plus, moins, taille, vider, envoi } = b.dataset;
-        // On ne sait pas si le message est vraiment parti : c'est le client qui le dit.
-        if (envoi) { $(`[data-vider="${envoi}"]`).hidden = false; return; }
-        if (plus) changerPanier(ajouter(panier, ARTICLES.find((a) => a.id === plus), taille));
-        if (moins) changerPanier(enlever(panier, moins, taille));
-        if (vider) changerPanier(panier.filter((l) => ARTICLES.find((a) => a.id === l.article).vendeur !== vider));
+        const { action, article: id, boutique, taille } = b.dataset;
+        changerPanier(action === 'plus'
+          ? ajouter(panier, ARTICLES.find((a) => a.id === id), boutique, taille)
+          : enlever(panier, id, boutique, taille));
         const y = scrollY;
         afficher();
         scrollTo(0, y);
-        const cible = plus ? 'plus' : 'moins';
-        const meme = [...document.querySelectorAll(`[data-${cible}]`)].find((x) => x.dataset[cible] === (plus || moins) && x.dataset.taille === taille && !x.disabled);
+        const meme = [...document.querySelectorAll(`[data-action="${action}"]`)]
+          .find((x) => x.dataset.article === id && x.dataset.boutique === boutique && x.dataset.taille === taille && !x.disabled);
         (meme || contenu).focus({ preventScroll: true });
       });
     },
@@ -367,13 +403,13 @@ function informations(section) {
     <section class="bloc texte">
       <h1>Informations</h1>
       <h2 id="s-mentions">Mentions légales</h2>
-      <p>${SITE.nom} présente des vêtements vendus à Lomé, au Togo. Site réalisé par DEKOPI GOLD.</p>
+      <p>${SITE.nom} met en relation des acheteurs et des boutiques de vêtements de Lomé, au Togo. Site réalisé par DEKOPI GOLD.</p>
       <h2 id="s-confidentialite">Confidentialité</h2>
-      <p>Il n’y a ni compte à créer ni paiement en ligne. Le panier, les favoris, votre nom et votre quartier sont enregistrés seulement sur votre téléphone. Ils ne partent que si vous envoyez vous-même le message WhatsApp.</p>
+      <p>Il n’y a ni compte à créer ni paiement en ligne. Le panier, les favoris, votre nom et votre quartier sont enregistrés seulement sur votre téléphone. Ils ne partent que si vous envoyez vous-même le message WhatsApp à Awouvi, qui transmet à la boutique ce qu’il lui faut pour préparer la commande.</p>
       <p>Pour tout effacer, supprimez les données du site dans les réglages de votre navigateur.</p>
       <button class="bouton second" type="button" id="oublier">Effacer mes informations</button>
       <h2 id="s-conditions">Conditions de vente</h2>
-      <p>${SITE.nom} transmet votre choix ${plusieursVendeurs ? 'au vendeur' : 'à la boutique'} par WhatsApp. La vente est conclue dans cette conversation : disponibilité, livraison, paiement et retour y sont précisés avant tout achat.</p>
+      <p>${SITE.nom} est un intermédiaire : les articles sont vendus par les boutiques. Votre commande arrive sur le WhatsApp d’Awouvi, qui la transmet à la boutique choisie. La vente est conclue après confirmation de la disponibilité, de la livraison, du paiement et des conditions de retour dans cette conversation.</p>
       <h2>Photos</h2>
       <p>Les photos de démonstration viennent d’Unsplash : @prince_perry, @tonnnyj, @arlindphotography, @smokthebikini, @helloimnik, @valentinlacoste, @julie_stn, @roger3010, @mohammadsalman et @blueeyeaa.</p>
     </section>`,
@@ -407,11 +443,11 @@ const ecrans = {
 function afficher() {
   const r = location.hash.slice(1) || 'accueil';
   const ecran = r.startsWith('a-') ? article(r.slice(2))
-    : r.startsWith('v-') ? vendeur(r.slice(2))
+    : r.startsWith('b-') ? pageBoutique(r.slice(2))
     : Object.hasOwn(ecrans, r) ? ecrans[r]() : introuvable();
   contenu.innerHTML = ecran.html;
   document.title = ecran.titre ? `${ecran.titre} · ${SITE.nom}` : `${SITE.nom} : vêtements vintage, stock et lin à Lomé`;
-  const actif = r.startsWith('a-') || r.startsWith('v-') ? 'articles' : r;
+  const actif = r.startsWith('a-') || r.startsWith('b-') ? 'articles' : r;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     if (a.dataset.nav === actif) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

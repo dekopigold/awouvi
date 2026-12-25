@@ -1,29 +1,32 @@
 # Awouvi
 
-Appli web installable (PWA) qui réunit des vendeurs de vêtements de Lomé, dont beaucoup sont connus par TikTok : vintage, stock et lin. Le client choisit ses articles, puis envoie sa commande sur le WhatsApp de chaque vendeur. Aucun paiement en ligne, aucun compte à créer.
+Appli web installable (PWA) qui fait le pont entre l'acheteur et les boutiques de vêtements de Lomé : vintage, stock et lin. Le client choisit un vêtement, voit les boutiques qui l'ont avec leur prix et leurs tailles, puis commande. La commande arrive sur le WhatsApp **d'Awouvi**, avec le nom de la boutique choisie ; Awouvi la transmet à la boutique. Aucun paiement en ligne, aucun compte à créer.
 
-Le catalogue actuel est **fictif** : articles, prix et vendeurs sont des exemples.
+Le catalogue actuel est **fictif** : articles, prix et boutiques sont des exemples.
 
 ## Modifier le contenu
 
 | Pour… | Modifier |
 | --- | --- |
-| Ajouter ou retirer un article, changer un prix ou un stock | `ARTICLES` dans `js/data.js` |
-| Marquer un article vendu | `stock: 0` dans `js/data.js` |
-| Ajouter un vendeur (WhatsApp, TikTok, quartier) | `VENDEURS` dans `js/data.js` |
-| Mettre le numéro WhatsApp d'Awouvi | `SITE.whatsapp` dans `js/data.js` |
+| Ajouter ou retirer un vêtement | `ARTICLES` dans `js/data.js` |
+| Ajouter une boutique à un vêtement, changer son prix, ses tailles ou son stock | `offres` du vêtement dans `js/data.js` |
+| Marquer un article vendu dans une boutique | `stock: 0` dans son offre |
+| Ajouter une boutique (nom, quartier, présentation) | `BOUTIQUES` dans `js/data.js` |
+| Mettre le numéro WhatsApp d'Awouvi, qui reçoit toutes les commandes | `SITE.whatsapp` dans `js/data.js` |
 | Changer les couleurs | variables en haut de `css/style.css` |
 | Ajouter une photo | deux fichiers dans `img/produits/` : `nom-480.webp` (480 × 600) et `nom-960.webp` (960 × 1200) |
 
+**Ne jamais écrire le numéro d'une boutique dans le dépôt** : il est public. Garder ces numéros dans le téléphone d'Awouvi.
+
 Pour remplacer une photo, donner un nouveau nom au fichier : les téléphones gardent les photos déjà chargées.
 
-Après une modification, `npm test` vérifie le catalogue (identifiants, prix, vendeurs, photos présentes) et le calcul des commandes.
+Après une modification, `npm test` vérifie le catalogue (identifiants, prix, boutiques, photos présentes) et le calcul des commandes.
 
 ## Avant l'ouverture
 
 - [ ] Numéro WhatsApp d'Awouvi
-- [ ] Vrais vendeurs, avec leur accord : nom, WhatsApp, compte TikTok, quartier
-- [ ] Vrais articles : photos, prix, tailles, stock
+- [ ] Vraies boutiques, avec leur accord : nom, quartier, présentation
+- [ ] Vrais articles : photos, puis prix, tailles et stock de chaque boutique
 - [ ] Mentions légales, conditions de vente et confidentialité relues et complétées
 - [ ] Mettre `SITE.demo` à `false` dans `js/data.js`
 - [ ] Retirer la ligne `<meta name="robots" content="noindex">` de `index.html`
@@ -42,11 +45,12 @@ HTML, CSS et JavaScript sans dépendance ni compilation. Essai local : `npm star
 
 - `js/commande.js` : règles du panier, du stock et du message WhatsApp (testées)
 - `js/main.js` : écrans et navigation par `#`
-- `sw.js` : hors connexion. Le catalogue vient du réseau d'abord, donc les prix sont à jour ; la copie sert si le réseau manque. Aucun numéro de version à changer.
+- `sw.js` : hors connexion. Le catalogue vient du réseau d'abord, donc les prix sont à jour ; la copie sert si le réseau manque ou si le site répond par une erreur.
+- `404.html` : adresse introuvable. Lors d'une panne de l'hébergement, seuls les téléphones qui ont déjà ouvert l'appli voient encore le site ou cette page. Aucun numéro de version à changer dans `sw.js`.
 
 ## Sources
 
-Polices Epilogue et Figtree, licence SIL OFL. Photos de démonstration sous licence Unsplash, à remplacer par celles des vendeurs :
+Polices Epilogue et Figtree, licence SIL OFL. Photos de démonstration sous licence Unsplash, à remplacer par celles des boutiques :
 
 | Fichier | Page Unsplash (`unsplash.com/photos/…`) | Auteur |
 | --- | --- | --- |
