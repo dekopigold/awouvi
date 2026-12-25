@@ -9,7 +9,7 @@ export const SITE = {
   // ensuite à la boutique concernée.
   // Format international sans « + » ni espace, ex. '22890000000'.
   // Vide : WhatsApp s'ouvre et laisse choisir le contact.
-  whatsapp: '',
+  whatsapp: '22891512041',
   // true tant que le catalogue est fictif : affiche un bandeau d'avertissement.
   demo: true,
   avertissement: '',
