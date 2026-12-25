@@ -55,9 +55,11 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // Seule la page d'accueil est l'appli ; une autre adresse suit le réseau, et la page
-  // 404 gardée s'affiche si le réseau manque.
+  // 404 gardée s'affiche si le réseau manque ou si le serveur est en panne.
   if (e.request.mode === 'navigate' && url.pathname !== new URL('./', self.registration.scope).pathname && !url.pathname.endsWith('/index.html')) {
-    e.respondWith(fetch(e.request).catch(() => caches.match('404.html')));
+    e.respondWith(fetch(e.request)
+      .then(async (r) => (r.status >= 500 && await caches.match('404.html')) || r)
+      .catch(() => caches.match('404.html')));
     return;
   }
   e.respondWith(/\.(webp|jpg|png|svg|woff2)$/.test(url.pathname) ? copieDabord(e) : reseauDabord(e));

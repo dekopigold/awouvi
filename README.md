@@ -45,8 +45,8 @@ HTML, CSS et JavaScript sans dépendance ni compilation. Essai local : `npm star
 
 - `js/commande.js` : règles du panier, du stock et du message WhatsApp (testées)
 - `js/main.js` : écrans et navigation par `#`
-- `sw.js` : hors connexion. Le catalogue vient du réseau d'abord, donc les prix sont à jour ; la copie sert si le réseau manque ou si le site répond par une erreur.
-- `404.html` : adresse introuvable. Lors d'une panne de l'hébergement, seuls les téléphones qui ont déjà ouvert l'appli voient encore le site ou cette page. Aucun numéro de version à changer dans `sw.js`.
+- `sw.js` : hors connexion. Le catalogue vient du réseau d'abord, donc les prix sont à jour ; la copie sert si le réseau manque ou si le site répond par une erreur. Aucun numéro de version à changer.
+- `404.html` : adresse introuvable. Lors d'une panne de l'hébergement, seuls les téléphones qui ont déjà ouvert l'appli voient encore le site ou cette page.
 
 ## Sources
 
