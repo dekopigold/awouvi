@@ -535,3 +535,5 @@ if (SITE.avertissement) { $('#avertissement').textContent = SITE.avertissement; 
 majConnexion();
 majCompteur();
 afficher();
+// index.html répare l'appli si cette marque manque (voir le script en bas de la page).
+document.documentElement.dataset.pret = '1';
