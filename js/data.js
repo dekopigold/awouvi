@@ -1,4 +1,6 @@
-// Tout ce qui change souvent est ici : réglages, boutiques et articles.
+// Réglages du site, et catalogue d'exemple.
+// Les vraies boutiques et leurs articles viennent de l'espace vendeur (dossier vendeur/) :
+// dès qu'il est ouvert et contient un article, il remplace tout l'exemple ci-dessous.
 // ATTENTION : ce fichier est public. N'y écrivez jamais le numéro d'une boutique.
 // Après une modification, les téléphones reçoivent la nouvelle version
 // à la prochaine ouverture avec connexion.
@@ -10,6 +12,8 @@ export const SITE = {
   // Format international sans « + » ni espace, ex. '22890000000'.
   // Vide : WhatsApp s'ouvre et laisse choisir le contact.
   whatsapp: '22891512041',
+  // Espace vendeur : c'est là que le site lit les vrais articles.
+  vendeurs: 'https://vendeur.awouvi.pierredegboevi.com',
   // true tant que le catalogue est fictif : affiche un bandeau d'avertissement.
   demo: true,
   avertissement: '',

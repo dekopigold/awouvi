@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Espace vendeur · Awouvi</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0e1838">
+<meta name="description" content="Les boutiques d’Awouvi ajoutent ici leurs photos, leurs prix et leur stock.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-180.png">
+<link rel="preload" href="polices/epilogue.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg hidden>
+  <defs>
+    <g id="i-plus"><path d="M12 6v12M6 12h12"/></g>
+    <g id="i-moins"><path d="M6 12h12"/></g>
+    <g id="i-retour"><path d="M15 5l-7 7 7 7"/></g>
+    <g id="i-croix"><path d="M7 7l10 10M17 7 7 17"/></g>
+    <g id="i-photo"><path d="M4 8h3.500L9 5.500h6L16.500 8H20v11H4z"/><circle cx="12" cy="13" r="3.500"/></g>
+  </defs>
+</svg>
+<header class="tete">
+  <a class="marque" href="#" aria-label="Awouvi, espace vendeur"><img src="icones/icone.svg" alt="" width="34" height="34"><span>awouvi<small>Espace vendeur</small></span></a>
+  <nav class="nav" id="nav" aria-label="Navigation principale"></nav>
+</header>
+<main id="contenu" tabindex="-1">
+  <noscript><p>Cet espace a besoin de JavaScript.</p></noscript>
+</main>
+<p class="avis" id="avis" role="status" aria-live="polite"></p>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,10 +1,10 @@
 # Awouvi
 
-Appli web installable (PWA) qui fait le pont entre l'acheteur et les boutiques de vêtements de Lomé : vintage, stock et lin. Le client choisit un vêtement, voit les boutiques qui l'ont avec leur prix et leurs tailles, puis commande. La commande arrive sur le WhatsApp **d'Awouvi**, avec le nom de la boutique choisie ; Awouvi la transmet à la boutique. Aucun paiement en ligne, aucun compte à créer.
+Appli web installable (PWA) qui fait le pont entre l'acheteur et les boutiques de vêtements de Lomé : vintage, stock et lin. Le client choisit un vêtement, voit les boutiques qui l'ont avec leur prix et leurs tailles, puis commande. La commande arrive sur le WhatsApp **d'Awouvi**, avec le nom de la boutique choisie ; Awouvi la transmet à la boutique. Aucun paiement en ligne, aucun compte à créer pour le client.
 
-Le catalogue actuel est **fictif** : articles, prix et boutiques sont des exemples.
+Les vendeurs ajoutent eux-mêmes leurs photos, prix, tailles et stock dans l'**espace vendeur** (dossier `vendeur/`, voir [son mode d'emploi](vendeur/README.md)). Tant qu'il n'est pas ouvert, le site montre un catalogue **fictif**. Dès qu'il est ouvert et contient un article en ligne, les vrais articles remplacent tous les exemples.
 
-## Modifier le contenu
+## Modifier le contenu d'exemple
 
 | Pour… | Modifier |
 | --- | --- |
@@ -25,10 +25,10 @@ Après une modification, `npm test` vérifie le catalogue (identifiants, prix, b
 ## Avant l'ouverture
 
 - [x] Numéro WhatsApp d'Awouvi
-- [ ] Vraies boutiques, avec leur accord : nom, quartier, présentation
-- [ ] Vrais articles : photos, puis prix, tailles et stock de chaque boutique
+- [ ] Vraies boutiques, avec leur accord, créées dans l'espace vendeur
+- [ ] Vrais articles ajoutés par les vendeurs, puis « Montrer les vrais articles » dans les réglages
 - [ ] Mentions légales, conditions de vente et confidentialité relues et complétées
-- [ ] Mettre `SITE.demo` à `false` dans `js/data.js`
+- [ ] Vider `ARTICLES` et `BOUTIQUES` et mettre `SITE.demo` à `false` dans `js/data.js` : sinon un client dont la première visite se fait pendant une panne de l'espace vendeur verrait les exemples
 - [ ] Retirer la ligne `<meta name="robots" content="noindex">` de `index.html`
 
 ## Mise en ligne

@@ -1,13 +1,17 @@
-import { SITE, UNIVERS, BOUTIQUES, ARTICLES } from './data.js';
+import { SITE, UNIVERS, BOUTIQUES as BOUTIQUES_EXEMPLE, ARTICLES as ARTICLES_EXEMPLE } from './data.js';
 import {
   formatPrix, filtrer, offresTriees, offresDisponibles, prixMinimum, taillesDe, comparerTailles,
   offreDe, resteEnStock, ajouter, enlever, nettoyer, nombreArticles, grouperParBoutique, totalGroupes,
-  messageCommande, lienWhatsApp,
+  messageCommande, lienWhatsApp, choisirCatalogue,
 } from './commande.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const contenu = $('#contenu');
-const TAILLES = [...new Set(ARTICLES.flatMap(taillesDe))].sort(comparerTailles);
+
+// Remplis par appliquerCatalogue, au démarrage puis à chaque nouveauté.
+let ARTICLES = [];
+let BOUTIQUES = [];
+let TAILLES = [];
 
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const icone = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -29,12 +33,32 @@ const memoire = {
   },
 };
 
-let panier = nettoyer(memoire.lire('panier', []), ARTICLES);
-let favoris = [].concat(memoire.lire('favoris', [])).filter((id) => ARTICLES.some((a) => a.id === id));
+let panier = [];
+let favoris = [];
 const client = { nom: '', quartier: '', note: '', ...memoire.lire('client', {}) };
 // Accord pour les nouveautés : jamais coché d'avance, donc pas gardé sur le téléphone.
 let nouveautes = false;
 const filtres = { univers: '', taille: '', texte: '', tri: '' };
+
+function appliquerCatalogue(distant) {
+  const c = choisirCatalogue(distant, { articles: ARTICLES_EXEMPLE, boutiques: BOUTIQUES_EXEMPLE, demo: SITE.demo });
+  ARTICLES = c.articles;
+  BOUTIQUES = c.boutiques;
+  TAILLES = [...new Set(ARTICLES.flatMap(taillesDe))].sort(comparerTailles);
+  // Relus à chaque fois : un article absent un instant ne vide pas le panier enregistré.
+  panier = nettoyer(memoire.lire('panier', []), ARTICLES);
+  favoris = [].concat(memoire.lire('favoris', [])).filter((id) => ARTICLES.some((a) => a.id === id));
+  $('#demo').hidden = !c.demo;
+  majCompteur();
+}
+
+async function lireCatalogue() {
+  const r = await fetch(`${SITE.vendeurs}/api/catalogue`, { signal: AbortSignal.timeout?.(15000) });
+  if (!r.ok) throw new Error(`catalogue : ${r.status}`);
+  const c = await r.json();
+  memoire.ecrire('catalogue', c);
+  return c;
+}
 
 function changerPanier(nouveau) {
   panier = nouveau;
@@ -60,8 +84,10 @@ function avertir(texte) {
 }
 
 // ---------- Morceaux d'écran ----------
+// Un nom de fichier du site, ou l'adresse d'une photo de l'espace vendeur (sans extension).
+const adressePhoto = (nom, largeur) => (nom.startsWith('http') ? `${nom}-${largeur}` : `img/produits/${nom}-${largeur}.webp`);
 const photo = (nom, alt, tailles, extra = 'loading="lazy"') =>
-  `<img src="img/produits/${nom}-480.webp" srcset="img/produits/${nom}-480.webp 480w, img/produits/${nom}-960.webp 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`;
+  `<img${nom.startsWith('http') ? ' crossorigin="anonymous"' : ''} src="${esc(adressePhoto(nom, 480))}" srcset="${esc(adressePhoto(nom, 480))} 480w, ${esc(adressePhoto(nom, 960))} 960w" sizes="${tailles}" width="480" height="600" alt="${esc(alt)}" decoding="async" ${extra}>`;
 
 const etiquette = (univers, prix, avant = '') => `<span class="etiquette ${univers}">${avant}${formatPrix(prix)}</span>`;
 
@@ -178,6 +204,7 @@ function accueil() {
         <h2>Vous vendez des vêtements sur TikTok ?</h2>
         <p>Montrez vos articles sur Awouvi. Vos clients les retrouvent même quand la vidéo est passée, et nous vous transmettons leurs commandes.</p>
         <a class="bouton clair" target="_blank" rel="noopener" href="${esc(versAwouvi('Bonjour, je vends des vêtements et je voudrais présenter mes articles sur Awouvi.'))}">${icone('whatsapp')}Proposer ma boutique</a>
+        <p class="deja"><a href="${SITE.vendeurs}/">J’ai déjà un code : ouvrir mon espace vendeur</a></p>
       </div>
     </section>`,
     apres: preparerInstallation,
@@ -463,6 +490,7 @@ function informations(section) {
       <h2 id="s-confidentialite">Confidentialité</h2>
       <p>Il n’y a ni compte à créer ni paiement en ligne. Le panier, les favoris, votre nom et votre quartier sont enregistrés seulement sur votre téléphone. Ils ne partent que si vous envoyez vous-même le message WhatsApp à Awouvi, qui transmet à la boutique ce qu’il lui faut pour préparer la commande.</p>
       <p>Si vous cochez « Je veux recevoir les nouveautés chaque semaine », votre message le précise et Awouvi garde votre numéro pour vous écrire sur WhatsApp. La case est facultative et n’est jamais cochée d’avance. Pour arrêter et faire effacer votre numéro, écrivez STOP à Awouvi.</p>
+      <p>Les boutiques ont un espace à part, ouvert par un code. Awouvi y garde le nom de la boutique, son quartier, sa présentation et ses articles, et un cookie garde le vendeur connecté.</p>
       <p>Pour effacer ce qui est sur votre téléphone, supprimez les données du site dans les réglages de votre navigateur.</p>
       <button class="bouton second" type="button" id="oublier">Effacer mes informations</button>
       <h2 id="s-conditions">Conditions de vente</h2>
@@ -582,16 +610,31 @@ if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then((r) => {
     // Petites photos gardées pour le hors connexion, sauf si le client économise ses données.
     if (navigator.connection?.saveData) return;
-    const photos = [...new Set(ARTICLES.flatMap((a) => a.photos))].map((p) => `img/produits/${p}-480.webp`);
+    // 24 au plus : un vrai catalogue peut en compter des centaines.
+    const photos = [...new Set(ARTICLES.map((a) => a.photos[0]))].slice(0, 24).map((p) => adressePhoto(p, 480));
     r.active?.postMessage({ garder: photos });
   }).catch(() => { /* pas de hors connexion ici, le reste fonctionne */ });
 }
 
-$('#demo').hidden = !SITE.demo;
 $('#annee').textContent = new Date().getFullYear();
 if (SITE.avertissement) { $('#avertissement').textContent = SITE.avertissement; $('#avertissement').hidden = false; }
 majConnexion();
-majCompteur();
-afficher();
 // index.html répare l'appli si cette marque manque (voir le script en bas de la page).
 document.documentElement.dataset.pret = '1';
+
+// Le dernier catalogue vu s'affiche tout de suite, le nouveau arrive ensuite.
+// À la première visite on attend le réseau, 4 secondes au plus.
+const copie = memoire.lire('catalogue', null);
+const nouveau = lireCatalogue().catch(() => null);
+appliquerCatalogue(copie ?? await Promise.race([nouveau, new Promise((ok) => setTimeout(ok, 4000, null))]));
+afficher();
+nouveau.then((c) => {
+  if (!c || JSON.stringify(c.articles) === JSON.stringify(ARTICLES)) return;
+  if (!choisirCatalogue(c, null) && ARTICLES === ARTICLES_EXEMPLE) return;
+  appliquerCatalogue(c);
+  // Sans couper une saisie ou un choix de taille ; sinon l'écran suivant sera à jour.
+  if (contenu.contains(document.activeElement) && document.activeElement !== contenu || $('.offre input:checked')) return;
+  const y = scrollY;
+  afficher();
+  scrollTo(0, y);
+});

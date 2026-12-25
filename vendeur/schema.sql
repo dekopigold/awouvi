@@ -1,0 +1,41 @@
+-- Base D1 « awouvi-vendeurs ». Peut être relancé sans rien effacer.
+CREATE TABLE IF NOT EXISTS boutiques (
+  id TEXT PRIMARY KEY,
+  nom TEXT NOT NULL,
+  quartier TEXT NOT NULL DEFAULT '',
+  texte TEXT NOT NULL DEFAULT '',
+  code_empreinte TEXT NOT NULL UNIQUE,   -- le code lui-même n'est jamais gardé
+  active INTEGER NOT NULL DEFAULT 1,
+  creee INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  jeton_empreinte TEXT PRIMARY KEY,
+  boutique TEXT REFERENCES boutiques(id) ON DELETE CASCADE,  -- NULL : gestion Awouvi
+  code_empreinte TEXT NOT NULL,          -- changer le code ferme les sessions
+  expire INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS articles (
+  id TEXT PRIMARY KEY,
+  boutique TEXT NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  nom TEXT NOT NULL,
+  univers TEXT NOT NULL,
+  texte TEXT NOT NULL,
+  etat TEXT NOT NULL,
+  prix INTEGER NOT NULL,
+  tailles TEXT NOT NULL,                 -- liste JSON
+  stock INTEGER NOT NULL,
+  photos TEXT NOT NULL,                  -- liste JSON d'identifiants
+  statut TEXT NOT NULL,                  -- attente, en-ligne ou a-corriger
+  motif TEXT NOT NULL DEFAULT '',
+  cree INTEGER NOT NULL,
+  modifie INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS articles_boutique ON articles (boutique);
+CREATE TABLE IF NOT EXISTS photos (
+  id TEXT PRIMARY KEY,
+  boutique TEXT NOT NULL REFERENCES boutiques(id) ON DELETE CASCADE,
+  creee INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS photos_boutique ON photos (boutique);
+CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, nombre INTEGER NOT NULL, depuis INTEGER NOT NULL);
