@@ -111,6 +111,15 @@ test('la recherche ignore accents et casse, et se combine aux filtres', () => {
   assert.deepEqual(c.filtrer(articles, { tri: 'prix-croissant' }), [polo, veste]);
 });
 
+test('les vrais articles remplacent les exemples, sans mélange', () => {
+  const exemple = { articles, boutiques, demo: true };
+  const vrai = { ouvert: true, articles: [veste], boutiques: [boutiques[0]] };
+  assert.deepEqual(c.choisirCatalogue(vrai, exemple), { articles: [veste], boutiques: [boutiques[0]], demo: false });
+  for (const rien of [null, { ouvert: false, articles: [], boutiques: [] }, { ouvert: true, articles: [], boutiques: [] }]) {
+    assert.equal(c.choisirCatalogue(rien, exemple), exemple);
+  }
+});
+
 test('js/data.js est cohérent : identifiants, offres, prix, photos', () => {
   for (const liste of [ARTICLES, BOUTIQUES]) {
     const ids = liste.map((x) => x.id);

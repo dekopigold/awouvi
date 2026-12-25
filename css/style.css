@@ -115,6 +115,7 @@ small{font-size:.875rem;color:var(--encre-douce)}
 .appel h2{font-size:clamp(1.9rem,4.6vw,3.25rem);max-width:17ch}
 .appel p{max-width:52ch;margin-top:14px}
 .appel .bouton{margin-top:24px}
+.appel .deja a{display:inline-block;padding-block:10px}
 
 /* Boutiques : une rangée de vêtements par boutique, à faire défiler du doigt. */
 .rayon{margin-top:clamp(32px,5vw,52px)}

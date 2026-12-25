@@ -4,6 +4,7 @@
 // - Photos et polices : copie d'abord, pour économiser les données.
 //   Pour remplacer une photo, donnez-lui un nouveau nom de fichier.
 const CACHE = 'awouvi-4';
+const VENDEURS = 'https://vendeur.awouvi.pierredegboevi.com';
 const ATTENTE = 4000;
 const BASE = [
   './', '404.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
@@ -45,7 +46,7 @@ async function copieDabord(e) {
     return r;
   } catch (erreur) {
     // La grande photo manque hors connexion : la petite la remplace.
-    const petite = await caches.match(e.request.url.replace('-960.webp', '-480.webp'));
+    const petite = await caches.match(e.request.url.replace(/-960(\.webp)?$/, '-480$1'));
     if (petite) return petite;
     throw erreur;
   }
@@ -53,6 +54,10 @@ async function copieDabord(e) {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === 'GET' && url.origin === VENDEURS && url.pathname.startsWith('/photos/')) {
+    e.respondWith(copieDabord(e));
+    return;
+  }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // Seule la page d'accueil est l'appli ; une autre adresse suit le réseau, et la page
   // 404 gardée s'affiche si le réseau manque ou si le serveur est en panne.

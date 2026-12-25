@@ -1,6 +1,13 @@
 // Règles de la plateforme, sans affichage : testées par tests/commande.test.js.
 // Une ligne de panier : { article: id, boutique: id, taille, quantite }.
 
+// Le catalogue de l'espace vendeur remplace les exemples en entier : jamais de mélange,
+// un client ne doit pas pouvoir commander un article fictif à côté d'un vrai.
+export const choisirCatalogue = (distant, exemple) =>
+  (distant?.ouvert && distant.articles?.length
+    ? { articles: distant.articles, boutiques: distant.boutiques, demo: false }
+    : exemple);
+
 export const formatPrix = (n) =>
   `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f')}\u00a0F\u00a0CFA`;
 

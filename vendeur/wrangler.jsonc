@@ -1,0 +1,13 @@
+{
+  // Espace vendeur : un Worker Cloudflare (offre gratuite), une base D1 et un espace KV pour les photos.
+  // Le code de gestion n'est pas ici : c'est le secret ADMIN_CODE, à saisir dans le tableau de bord Cloudflare.
+  "name": "awouvi-vendeurs",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "vendeur.awouvi.pierredegboevi.com", "custom_domain": true }],
+  "assets": { "directory": "public" },
+  "d1_databases": [{ "binding": "DB", "database_name": "awouvi-vendeurs", "database_id": "8704e477-bd34-4b94-b55d-c6179e55ac33" }],
+  "kv_namespaces": [{ "binding": "PHOTOS", "id": "7add3527ed6141c1b51cdf849c3fba8f" }],
+  "observability": { "enabled": true }
+}
