@@ -8,7 +8,7 @@ const VENDEURS = 'https://vendeur.awouvi.pierredegboevi.com';
 const ATTENTE = 4000;
 const BASE = [
   './', '404.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
-  'polices/epilogue.woff2', 'polices/figtree.woff2', 'img/icones/icone.svg',
+  'polices/epilogue.woff2', 'polices/figtree.woff2', 'img/icones/icone.svg', 'img/sans-photo.svg',
 ];
 
 self.addEventListener('install', (e) => {

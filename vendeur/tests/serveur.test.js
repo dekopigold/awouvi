@@ -209,8 +209,19 @@ test('supprimer un article efface ses photos', async () => {
   assert.equal(env.PHOTOS.m.size, 0);
 });
 
+test('un article sans photo est accepté, et en ajouter une le fait relire', async () => {
+  const { appeler, gestion, va } = await marche();
+  await gestion('PUT', '/api/gestion/reglages', { ouvert: true });
+  const { statut, d } = await va('POST', '/api/articles', veste([]));
+  assert.equal(statut, 201);
+  await gestion('PATCH', `/api/gestion/articles/${d.id}`, { statut: 'en-ligne', modifie: d.modifie });
+  assert.deepEqual((await appeler('GET', '/api/catalogue')).d.articles[0].photos, []);
+  assert.equal((await va('PUT', `/api/articles/${d.id}`, veste([], { prix: 7000 }))).d.statut, 'en-ligne');
+  assert.equal((await va('PUT', `/api/articles/${d.id}`, veste([(await envoyerPhoto(va)).d.id]))).d.statut, 'attente');
+});
+
 test('les saisies incomplètes ou étranges sont refusées', () => {
-  for (const plus of [{ nom: ' ' }, { prix: 0 }, { prix: 99.5 }, { prix: '9000' }, { stock: -1 }, { tailles: [] }, { tailles: ['91512041'] }, { univers: 'autre' }, { photos: [] }, { photos: ['a', 'b', 'c', 'd', 'e'] }, { etat: 'Usé' }]) {
+  for (const plus of [{ nom: ' ' }, { prix: 0 }, { prix: 99.5 }, { prix: '9000' }, { stock: -1 }, { tailles: [] }, { tailles: ['91512041'] }, { univers: 'autre' }, { photos: ['a', 'b', 'c', 'd', 'e'] }, { etat: 'Usé' }]) {
     assert.throws(() => lireArticle(veste(['p'], plus)), JSON.stringify(plus));
   }
 });

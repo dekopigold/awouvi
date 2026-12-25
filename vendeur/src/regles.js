@@ -29,9 +29,9 @@ export function entier(valeur, nom, min, max) {
 }
 
 // Dans l'ordre du formulaire : la première erreur montrée est la plus haute.
+// Les photos sont facultatives : sans elles, une image « Photo à venir » s'affiche.
 export function lireArticle(d) {
   const photos = [...new Set(Array.isArray(d?.photos) ? d.photos.map(String) : [])];
-  if (!photos.length) throw new Refus('Ajoutez au moins une photo.');
   if (photos.length > PHOTOS_MAX) throw new Refus(`${PHOTOS_MAX} photos au plus par article.`);
   const nom = texte(d.nom, 'le nom de l’article', 60, true);
   if (!UNIVERS.includes(d.univers)) throw new Refus('Choisissez vintage, stock ou lin.');

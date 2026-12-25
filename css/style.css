@@ -104,6 +104,8 @@ fieldset{border:0;margin:0;padding:0}
 .boutiques strong,.boutiques small{display:block}
 .boutiques strong{margin-top:12px;font-weight:650;font-size:1.0625rem}
 .logo{flex:none;width:52px;height:52px;object-fit:contain;border:1px solid var(--trait);border-radius:var(--rayon);background:#fff}
+.logo.sans{display:grid;place-items:center;border-color:transparent;background:var(--creux);color:var(--bleu)}
+.logo.sans svg{transform:scale(1.35)}
 .enseigne{display:flex;align-items:center;gap:12px}
 .boutiques .enseigne{margin-top:12px}
 .boutiques .enseigne strong{margin-top:0}

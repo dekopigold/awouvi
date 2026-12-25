@@ -12,6 +12,7 @@ const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const icone = (n) => `<svg aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const prix = (n) => `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u202f')}\u00a0F\u00a0CFA`;
 const image = (id, l = 480) => `/photos/${id}-${l}`;
+const vignette = (a) => (a.photos.length ? image(a.photos[0]) : 'sans-photo.svg');
 const nombre = (t) => (/^\d+$/.test(t = String(t).replace(/[\s.\u202f\u00a0]/g, '')) ? Number(t) : NaN);
 
 let moi = null;        // réponse de /api/moi
@@ -122,7 +123,7 @@ const compteurStock = (a) => `
 
 const ligneArticle = (a) => `
   <li class="${a.stock ? '' : 'epuise'}" data-ligne="${a.id}">
-    <a class="vue" href="#article-${a.id}" tabindex="-1" aria-hidden="true"><img src="${image(a.photos[0])}" alt="" width="84" height="105" loading="lazy"></a>
+    <a class="vue" href="#article-${a.id}" tabindex="-1" aria-hidden="true"><img src="${vignette(a)}" alt="" width="84" height="105" loading="lazy"></a>
     <div>
       <h3><a href="#article-${a.id}">${esc(a.nom)}</a></h3>
       <small>${esc(a.tailles.join(', '))}</small><br>${statut(a)}
@@ -187,9 +188,9 @@ function ficheArticle(id) {
     <h1>${id ? 'Modifier l’article' : 'Nouvel article'}</h1>
     ${a.motif ? `<p class="note motif">À corriger : ${esc(a.motif)}</p>` : ''}
     <form class="formulaire" id="fiche" novalidate>
-      <div class="champ"><label for="fichiers">Photos</label>
+      <div class="champ"><label for="fichiers">Photos (facultatif)</label>
         <ul class="photos" id="photos"></ul>
-        <small>${PHOTOS_MAX} photos au plus. La première est celle qu’on voit dans la liste.</small></div>
+        <small>${PHOTOS_MAX} photos au plus. La première est celle qu’on voit dans la liste. Sans photo, une image «\u00a0Photo à venir\u00a0» s’affiche. Vous pourrez en ajouter plus tard.</small></div>
       <div class="champ"><label for="nom">Nom de l’article</label><input id="nom" name="nom" maxlength="60" value="${esc(a.nom)}" placeholder="Chemise en lin blanc"></div>
       <fieldset class="champ"><legend>Catégorie</legend><div class="puces">${UNIVERS.map(([v, n]) => `<label class="puce"><input type="radio" name="univers" value="${v}"${a.univers === v ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>
       <div class="champ"><label for="prix">Prix</label><div class="montant"><input id="prix" name="prix" inputmode="numeric" autocomplete="off" value="${a.prix}" placeholder="10000"><span>F CFA</span></div></div>
@@ -282,7 +283,7 @@ function maBoutique() {
     titre: 'Ma boutique',
     html: `
     <h1>Ma boutique</h1>
-    <div class="identite" id="identite">${boutonLogo(b)}<div><strong>Logo de la boutique</strong><small>${b.logo ? 'Touchez l’image pour la changer.' : 'Il s’affiche sur votre page Awouvi, à côté du nom.'}</small>
+    <div class="identite" id="identite">${boutonLogo(b)}<div><strong>Logo de la boutique</strong><small>${b.logo ? 'Touchez l’image pour la changer.' : 'Il s’affiche sur votre page Awouvi. Sans logo, on y voit un dessin de boutique.'}</small>
       ${b.logo ? '<button class="discret danger" type="button" id="oter-logo">Retirer le logo</button>' : ''}</div></div>
     <form class="formulaire" id="boutique">
       <div class="champ"><label for="quartier">Quartier</label><input id="quartier" name="quartier" maxlength="40" value="${esc(b.quartier)}" placeholder="Adidogomé"></div>
@@ -343,7 +344,7 @@ const recharger = async () => { donnees = await api('GET', 'gestion'); afficher(
 
 const aRelire = (a) => `
   <li class="relire">
-    <div class="bande">${a.photos.map((p, i) => `<img src="${image(p, 960)}" alt="${esc(a.nom)}, photo ${i + 1}" loading="lazy">`).join('')}</div>
+    <div class="bande">${a.photos.map((p, i) => `<img src="${image(p, 960)}" alt="${esc(a.nom)}, photo ${i + 1}" loading="lazy">`).join('') || `<img src="${vignette(a)}" alt="Photo à venir">`}</div>
     <div><h3>${esc(a.nom)}</h3>
       <p><span class="prix">${prix(a.prix)}</span> · ${esc(a.tailles.join(', '))} · ${a.stock} en stock</p>
       <small>${[boutiqueDe(a.boutique).nom, UNIVERS.find(([v]) => v === a.univers)[1], a.etat].filter(Boolean).map(esc).join(' · ')}</small>
@@ -364,7 +365,7 @@ function relecture() {
     <h1>Articles à relire${attente.length ? ` (${attente.length})` : ''}</h1>
     ${attente.length ? `<ul>${attente.map(aRelire).join('')}</ul>` : `<div class="vide"><p>${donnees.boutiques.length ? 'Rien à relire pour l’instant.' : 'Commencez par créer une boutique, puis envoyez son code au vendeur.'}</p>${donnees.boutiques.length ? '' : '<a class="bouton" href="#boutiques">Créer une boutique</a>'}</div>`}
     ${reste.length ? `<section class="bloc"><h2>Les autres articles</h2><ul class="articles">${reste.map((a) => `
-      <li class="${a.stock ? '' : 'epuise'}"><span class="vue"><img src="${image(a.photos[0])}" alt="" width="84" height="105" loading="lazy"></span>
+      <li class="${a.stock ? '' : 'epuise'}"><span class="vue"><img src="${vignette(a)}" alt="" width="84" height="105" loading="lazy"></span>
         <div><h3>${esc(a.nom)}</h3><small>${esc(boutiqueDe(a.boutique).nom)}</small><br>${statut(a)}${a.motif ? `<p class="motif">${esc(a.motif)}</p>` : ''}
           <div class="ligne"><span class="prix">${prix(a.prix)}</span><span>${a.stock} en stock</span></div>
           ${a.statut === 'en-ligne' ? `<form data-id="${a.id}" data-modifie="${a.modifie}"><button class="discret danger" type="button" data-corriger>Retirer du site</button><div class="champ" hidden><label for="m-${a.id}">Pourquoi ? Le vendeur verra ce message.</label><input id="m-${a.id}" name="motif" maxlength="200"><button class="bouton">Retirer</button></div><p class="erreur" role="alert"></p></form>` : ''}
