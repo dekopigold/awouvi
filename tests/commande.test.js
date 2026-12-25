@@ -91,6 +91,12 @@ test('un seul message pour Awouvi, qui nomme chaque boutique', () => {
   assert.doesNotMatch(m, /Note :/);
 });
 
+test('les nouveautés ne sont demandées que si la case est cochée', () => {
+  const g = c.grouperParBoutique(c.ajouter([], articles[0], articles[0].offres[0].boutique, articles[0].offres[0].tailles[0]), articles, boutiques);
+  assert.doesNotMatch(c.messageCommande(g), /Nouveautés/);
+  assert.match(c.messageCommande(g, { nouveautes: true }), /Nouveautés : oui/);
+});
+
 test('le lien WhatsApp nettoie le numéro et encode le texte', () => {
   assert.equal(c.lienWhatsApp('+228 90 00 00 00', 'a & b'), 'https://wa.me/22890000000?text=a%20%26%20b');
   assert.equal(c.lienWhatsApp('', 'a'), 'https://wa.me/?text=a');
