@@ -99,11 +99,11 @@ fieldset{border:0;margin:0;padding:0}
 @media(max-width:700px){.univers{grid-template-columns:1fr}.univers a{grid-template-columns:1fr 36%}.univers img{aspect-ratio:1}.univers a>span{justify-content:center;gap:8px}}
 .entete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px;margin-bottom:20px}
 .entete a{font-weight:600;padding-block:10px}
-.vendeurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px}
-.vendeurs a{display:block;text-decoration:none}
-.vendeurs strong,.vendeurs small{display:block}
-.vendeurs strong{margin-top:12px;font-weight:650;font-size:1.0625rem}
-.vendeurs a:hover strong{text-decoration:underline}
+.boutiques{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:20px}
+.boutiques a{display:block;text-decoration:none}
+.boutiques strong,.boutiques small{display:block}
+.boutiques strong{margin-top:12px;font-weight:650;font-size:1.0625rem}
+.boutiques a:hover strong{text-decoration:underline}
 .pile{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:var(--rayon);overflow:hidden}
 .pile img{aspect-ratio:3/4;object-fit:cover;width:100%}
 small{font-size:.875rem;color:var(--encre-douce)}
@@ -164,21 +164,29 @@ select{appearance:none;padding-right:38px;background:var(--fond) url("data:image
 .fiche .retour{grid-column:1/-1;margin-bottom:8px}
 .photos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:var(--rayon);background:var(--creux)}
 .photos img{flex:0 0 100%;scroll-snap-align:start;width:100%;aspect-ratio:4/5;object-fit:cover}
-.infos .etiquette{margin:16px 0;font-size:1.375rem;padding-block:9px}
-.description{max-width:56ch;margin-top:24px}
-dl{margin:20px 0 0;border-top:1px solid var(--trait)}
-dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--trait)}
-dt{color:var(--encre-douce)}dd{margin:0;font-weight:600;text-align:right}
+.titre{display:flex;align-items:flex-start;gap:10px}
+.titre h1{flex:1;padding-top:4px}
+.infos h2{margin:28px 0 4px;font-size:1.375rem}
+.offre{padding-block:20px;border-bottom:1px solid var(--trait)}
+.offre:first-child{padding-top:14px}
+.tete-offre{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.offre h3{margin:0;font:650 1.0625rem/1.35 var(--corps)}
+.offre h3 a{text-decoration:none}
+.offre h3 a:hover{text-decoration:underline}
+.epuisee{opacity:.65}
+.epuisee .etiquette{filter:grayscale(1)}
+.relais{margin-top:16px;font-weight:600}
+.description{max-width:56ch;margin-top:12px}
 .lien-video{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-top:12px;font-weight:600}
-.tailles{margin-top:4px}
-.tailles legend{font-weight:650;margin-bottom:8px}
-.erreur{color:var(--erreur);font-weight:600;min-height:1.55em;margin-top:8px}
-.infos .actions{margin-top:4px;flex-wrap:nowrap}
-.infos .actions .bouton{flex:1;max-width:340px}
+.tailles{margin-top:14px}
+.erreur{color:var(--erreur);font-weight:600;margin-top:8px}
+.erreur:empty{display:none}
+.infos .actions{margin-top:14px;gap:10px}
+.infos .actions .bouton{flex:1 1 auto;padding-inline:16px}
 .voir-panier{display:inline-block;padding-block:12px;margin-top:6px;font-weight:650;color:var(--bleu)}
-@media(max-width:800px){.fiche{grid-template-columns:1fr}.infos{padding-top:22px}.photos{margin-inline:calc(var(--marge)*-1);border-radius:0}.infos .actions .bouton{max-width:none}}
+@media(max-width:800px){.fiche{grid-template-columns:1fr}.infos{padding-top:22px}.photos{margin-inline:calc(var(--marge)*-1);border-radius:0}}
 
-/* Vendeur */
+/* Boutique */
 .bloc>.actions+.grille{margin-top:32px}
 
 /* Panier */
@@ -191,8 +199,7 @@ dt{color:var(--encre-douce)}dd{margin:0;font-weight:600;text-align:right}
 .commande h2{font-size:1.25rem}
 .client label{display:grid;gap:6px;font-weight:600}
 .client input,.client textarea{font-weight:400}
-.commande{margin-top:28px;padding-bottom:28px;border-bottom:1px solid var(--trait)}
-.commande:last-child{border:0}
+.commande{margin-top:28px}
 .commande li{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;padding-block:14px;border-bottom:1px solid var(--trait)}
 .commande li img{border-radius:6px;aspect-ratio:4/5;object-fit:cover}
 .commande li a{text-decoration:none}
@@ -205,10 +212,11 @@ dt{color:var(--encre-douce)}dd{margin:0;font-weight:600;text-align:right}
 .quantite button:hover{background:var(--creux)}
 .quantite button:disabled{opacity:.3;cursor:not-allowed}
 .quantite svg{width:20px;height:20px}
+.commandes .total{margin-top:14px}
 .total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-block:16px}
 .total strong{font-size:1.375rem}
-.whatsapp{width:100%}
-.commande>small{display:block;margin-top:10px}
+.envoyer{width:100%}
+.commandes>small{display:block;margin-top:10px}
 @media(max-width:900px){.panier{grid-template-columns:1fr}.panier>*{grid-column:1;grid-row:auto}}
 @media(max-width:400px){.commande li{grid-template-columns:60px 1fr auto;gap:10px}.quantite button{width:40px}}
 

@@ -2,22 +2,46 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Page introuvable · Awouvi</title>
 <meta name="robots" content="noindex">
-<!-- Adresses complètes : cette page peut s'afficher à n'importe quelle profondeur.
-     Elles supposent le site à la racine de son domaine. -->
+<meta name="theme-color" content="#1540b8">
+<!-- Page autonome : son style est ici, pour qu'elle s'affiche même si le reste ne se charge pas.
+     Les adresses partent de la racine, car elle peut apparaître à n'importe quelle profondeur. -->
 <link rel="icon" href="/img/icones/icone.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/css/style.css">
+<style>
+@font-face{font-family:Epilogue;src:url(/polices/epilogue.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(/polices/figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px clamp(32px,7vw,110px);padding:clamp(24px,6vw,88px);background:#1540b8;color:#fff;font:400 1.0625rem/1.55 Figtree,system-ui,sans-serif}
+svg{display:block;width:100%;max-height:74svh;overflow:visible}
+.etiquette{transform-box:view-box;transform-origin:200px 20px;animation:balance 2.6s cubic-bezier(.3,0,.3,1) both}
+@keyframes balance{0%{transform:rotate(-13deg)}28%{transform:rotate(9deg)}52%{transform:rotate(-5deg)}76%{transform:rotate(2.5deg)}100%{transform:none}}
+h1{margin:0;font:750 clamp(2.2rem,5.4vw,4rem)/1.05 Epilogue,sans-serif;letter-spacing:-.035em;text-wrap:balance}
+p{margin:18px 0 0;max-width:44ch}
+nav{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+a{display:inline-flex;align-items:center;min-height:50px;padding:10px 22px;border:2px solid #ffd43a;border-radius:10px;background:#ffd43a;color:#0e1838;font-weight:650;text-decoration:none}
+a:hover{background:#ffe27a;border-color:#ffe27a}
+a+a{background:none;border-color:#fff;color:#fff}
+a+a:hover{background:#fff;border-color:#fff;color:#0e1838}
+a:focus-visible{outline:3px solid #ffd43a;outline-offset:4px}
+@media(max-width:760px){body{grid-template-columns:1fr;align-content:center;gap:28px}svg{max-height:38svh}}
+@media(prefers-reduced-motion:reduce){.etiquette{animation:none}}
+</style>
 </head>
 <body>
-<header class="tete"><a class="marque" href="/"><img src="/img/icones/icone.svg" alt="" width="34" height="34">awouvi</a></header>
+<svg viewBox="0 0 400 440" role="img" aria-label="Étiquette de vêtement marquée 404">
+  <g class="etiquette">
+    <path d="M200 0v104" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    <path fill="#ffd43a" fill-rule="evenodd" d="M200 60 338 158a26 26 0 0 1 11 21v219a24 24 0 0 1-24 24H75a24 24 0 0 1-24-24V179a26 26 0 0 1 11-21zM200 96a18 18 0 1 0 0 36 18 18 0 0 0 0-36z"/>
+    <text x="200" y="316" text-anchor="middle" fill="#0e1838" font-family="Epilogue,sans-serif" font-weight="800" font-size="138" letter-spacing="-7">404</text>
+    <path d="M92 356h216" stroke="#0e1838" stroke-width="3" stroke-dasharray="9 8"/>
+  </g>
+</svg>
 <main>
-  <section class="bloc">
-    <h1>Cette page n’existe pas</h1>
-    <p class="chapeau">L’adresse est peut-être incomplète, ou l’article a été retiré.</p>
-    <div class="actions"><a class="bouton" href="/#articles">Voir les articles</a><a class="bouton second" href="/">Retour à l’accueil</a></div>
-  </section>
+  <h1>Cet article n’est pas en rayon</h1>
+  <p>L’adresse est incomplète, l’article a été retiré, ou le site ne répond pas pour le moment. Réessayez depuis l’accueil.</p>
+  <nav aria-label="Continuer"><a href="/#articles">Voir les articles</a><a href="/">Retour à l’accueil</a></nav>
 </main>
 </body>
 </html>
