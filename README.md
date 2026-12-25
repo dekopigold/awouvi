@@ -27,7 +27,14 @@ Après une modification, `npm test` vérifie le catalogue (identifiants, prix, v
 - [ ] Mentions légales, conditions de vente et confidentialité relues et complétées
 - [ ] Mettre `SITE.demo` à `false` dans `js/data.js`
 - [ ] Retirer la ligne `<meta name="robots" content="noindex">` de `index.html`
-- [ ] Activer GitHub Pages (branche `main`, dossier racine). Pour une autre adresse, changer `og:url` et `og:image` dans `index.html` et les chemins de `404.html`
+
+## Mise en ligne
+
+Site : https://awouvi.pierredegboevi.com. GitHub Pages publie la branche `main` à chaque fusion.
+
+- `CNAME` contient l'adresse du site. Ne pas supprimer ce fichier.
+- Dans Cloudflare, l'enregistrement est un `CNAME` nommé `awouvi`, vers `dekopigold.github.io`, en « DNS only » (nuage gris) pour que GitHub gère le certificat HTTPS.
+- Pour changer d'adresse : `CNAME`, l'enregistrement Cloudflare, et `og:url` et `og:image` dans `index.html`.
 
 ## Technique
 
