@@ -1,7 +1,7 @@
 import { SITE, UNIVERS, BOUTIQUES, ARTICLES } from './data.js';
 import {
   formatPrix, filtrer, offresTriees, offresDisponibles, prixMinimum, taillesDe, comparerTailles,
-  resteEnStock, ajouter, enlever, nettoyer, nombreArticles, grouperParBoutique, totalGroupes,
+  offreDe, resteEnStock, ajouter, enlever, nettoyer, nombreArticles, grouperParBoutique, totalGroupes,
   messageCommande, lienWhatsApp,
 } from './commande.js';
 
@@ -70,22 +70,43 @@ const boutonFavori = (a) => {
   return `<button class="coeur" type="button" data-favori="${a.id}" aria-pressed="${oui}" aria-label="${oui ? 'Retirer des favoris' : 'Ajouter aux favoris'} : ${esc(a.nom)}">${icone('favoris')}</button>`;
 };
 
+const mentionTailles = (tailles) => `${tailles.length > 1 ? 'Tailles' : 'Taille'} ${esc(tailles.join(', '))}`;
+
 const detailCarte = (a) => {
   const n = offresDisponibles(a).length;
   if (!n) return 'Vendu';
-  const tailles = taillesDe(a);
-  return `${tailles.length > 1 ? 'Tailles' : 'Taille'} ${esc(tailles.join(', '))}<br>${pluriel(n, 'boutique')}`;
+  return `${mentionTailles(taillesDe(a))}<br>${pluriel(n, 'boutique')}`;
 };
+
+const TAILLES_PHOTO = '(min-width: 1000px) 290px, (min-width: 640px) 33vw, 50vw';
 
 const carte = (a) => `
   <li class="carte${offresDisponibles(a).length ? '' : ' vendu'}">
     <a href="#a-${a.id}">
-      <span class="cliche">${photo(a.photos[0], '', '(min-width: 1000px) 290px, (min-width: 640px) 33vw, 50vw')}${etiquetteArticle(a)}</span>
+      <span class="cliche">${photo(a.photos[0], '', TAILLES_PHOTO)}${etiquetteArticle(a)}</span>
       <strong>${esc(a.nom)}</strong>
       <small>${detailCarte(a)}</small>
     </a>
     ${boutonFavori(a)}
   </li>`;
+
+// Chez une boutique, la carte montre le prix et les tailles de cette boutique.
+const carteChez = (boutique, taillesPhoto = TAILLES_PHOTO) => (a) => {
+  const o = offreDe(a, boutique);
+  return `
+  <li class="carte${o.stock ? '' : ' vendu'}">
+    <a href="#a-${a.id}">
+      <span class="cliche">${photo(a.photos[0], '', taillesPhoto)}${etiquette(a.univers, o.prix)}</span>
+      <strong>${esc(a.nom)}</strong>
+      <small>${o.stock ? mentionTailles(o.tailles) : 'Vendu'}</small>
+    </a>
+    ${boutonFavori(a)}
+  </li>`;
+};
+
+// Les articles de la boutique, ceux encore en stock d'abord.
+const articlesDe = (boutique) => filtrer(ARTICLES, { boutique })
+  .sort((a, b) => (offreDe(b, boutique).stock > 0) - (offreDe(a, boutique).stock > 0));
 
 const grille = (articles) => `<ul class="grille">${articles.map(carte).join('')}</ul>`;
 
@@ -126,9 +147,9 @@ function accueil() {
     </section>
 
     <section class="bloc">
-      <h2>Les boutiques</h2>
+      <div class="entete"><h2>Les boutiques</h2><a href="#boutiques">Voir leurs vêtements</a></div>
       <ul class="boutiques">${BOUTIQUES.map((b) => {
-        const siens = filtrer(ARTICLES, { boutique: b.id });
+        const siens = articlesDe(b.id);
         return `<li><a href="#b-${b.id}"><span class="pile">${siens.slice(0, 3).map((a) => photo(a.photos[0], '', '120px')).join('')}</span><strong>${esc(b.nom)}</strong><small>${pluriel(siens.length, 'article')}${b.quartier ? ` · ${esc(b.quartier)}` : ''}</small></a></li>`;
       }).join('')}</ul>
     </section>
@@ -295,6 +316,27 @@ async function partager(a) {
   }
 }
 
+function pageBoutiques() {
+  return {
+    titre: 'Boutiques',
+    html: `
+    <section class="bloc">
+      <h1>Boutiques</h1>
+      ${BOUTIQUES.map((b) => {
+        const siens = articlesDe(b.id);
+        return `
+      <section class="rayon" aria-labelledby="r-${b.id}">
+        <div class="entete">
+          <div><h2 id="r-${b.id}"><a href="#b-${b.id}">${esc(b.nom)}</a></h2><p>${[b.quartier, b.texte].filter(Boolean).map(esc).join(' · ')}</p></div>
+          ${siens.length ? `<a href="#b-${b.id}" aria-label="Voir ${siens.length > 1 ? `les ${siens.length} articles` : 'l’article'} de ${esc(b.nom)}">Tout voir (${siens.length})</a>` : ''}
+        </div>
+        ${siens.length ? `<ul class="rail">${siens.slice(0, 8).map(carteChez(b.id, '220px')).join('')}</ul>` : '<p>Pas encore d’article.</p>'}
+      </section>`;
+      }).join('')}
+    </section>`,
+  };
+}
+
 function pageBoutique(id) {
   const b = boutiqueDe(id);
   if (!b) return introuvable();
@@ -302,13 +344,13 @@ function pageBoutique(id) {
     titre: b.nom,
     html: `
     <section class="bloc">
-      ${retour('#accueil', 'Accueil')}
+      ${retour('#boutiques', 'Boutiques')}
       <h1>${esc(b.nom)}</h1>
       <p class="chapeau">${esc(b.texte)}${b.quartier ? ` ${esc(b.quartier)}.` : ''}</p>
       <div class="actions">
         <a class="bouton" target="_blank" rel="noopener" href="${esc(versAwouvi(`Bonjour ${SITE.nom}, j’ai une question sur les articles de « ${b.nom} ».`))}">${icone('whatsapp')}Poser une question à Awouvi</a>
       </div>
-      ${grille(filtrer(ARTICLES, { boutique: b.id }))}
+      <ul class="grille">${articlesDe(b.id).map(carteChez(b.id)).join('')}</ul>
     </section>`,
   };
 }
@@ -434,7 +476,7 @@ const introuvable = () => ({
 
 // ---------- Navigation ----------
 const ecrans = {
-  accueil, articles, favoris: pageFavoris, panier: pagePanier,
+  accueil, articles, boutiques: pageBoutiques, favoris: pageFavoris, panier: pagePanier,
   mentions: () => informations('mentions'),
   confidentialite: () => informations('confidentialite'),
   conditions: () => informations('conditions'),
@@ -447,7 +489,7 @@ function afficher() {
     : Object.hasOwn(ecrans, r) ? ecrans[r]() : introuvable();
   contenu.innerHTML = ecran.html;
   document.title = ecran.titre ? `${ecran.titre} · ${SITE.nom}` : `${SITE.nom} : vêtements vintage, stock et lin à Lomé`;
-  const actif = r.startsWith('a-') || r.startsWith('b-') ? 'articles' : r;
+  const actif = r.startsWith('a-') ? 'articles' : r.startsWith('b-') ? 'boutiques' : r;
   document.querySelectorAll('[data-nav]').forEach((a) => {
     if (a.dataset.nav === actif) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

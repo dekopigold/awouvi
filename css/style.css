@@ -116,6 +116,17 @@ small{font-size:.875rem;color:var(--encre-douce)}
 .appel p{max-width:52ch;margin-top:14px}
 .appel .bouton{margin-top:24px}
 
+/* Boutiques : une rangée de vêtements par boutique, à faire défiler du doigt. */
+.rayon{margin-top:clamp(32px,5vw,52px)}
+.rayon .entete{flex-wrap:nowrap;margin-bottom:14px}
+.rayon h2{font-size:1.5rem}
+.rayon h2 a{display:block;padding-block:4px;text-decoration:none}
+.rayon h2 a:hover{text-decoration:underline}
+.rayon p{color:var(--encre-douce)}
+.rayon .entete>a{flex:none}
+.rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:var(--marge);margin-inline:calc(-1*var(--marge));padding:4px var(--marge) 10px}
+.rail .carte{flex:0 0 clamp(150px,42vw,220px);scroll-snap-align:start}
+
 /* Cartes : l'étiquette de prix est percée comme une étiquette de vêtement. */
 .grille{display:grid;grid-template-columns:repeat(4,1fr);gap:32px 20px}
 @media(max-width:1000px){.grille{grid-template-columns:repeat(3,1fr)}}
