@@ -3,7 +3,7 @@
 //   manque ou tarde, ou si le site répond par une erreur. Aucun numéro de version à changer à la main.
 // - Photos et polices : copie d'abord, pour économiser les données.
 //   Pour remplacer une photo, donnez-lui un nouveau nom de fichier.
-const CACHE = 'awouvi-2';
+const CACHE = 'awouvi-3';
 const ATTENTE = 4000;
 const BASE = [
   './', '404.html', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js', 'manifest.webmanifest',
@@ -11,7 +11,7 @@ const BASE = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {

@@ -70,5 +70,19 @@
 
 <p class="avis" id="avis" role="status" aria-live="polite"></p>
 <script type="module" src="js/main.js"></script>
+<script>
+// Juste après une publication, le navigateur peut mélanger d'anciens et de nouveaux
+// fichiers, et l'appli ne démarre pas. On les retélécharge tous, puis on recharge une fois.
+addEventListener('load', async () => {
+  if (document.documentElement.dataset.pret) return;
+  try {
+    if (Date.now() - (sessionStorage.getItem('awouvi-reparation') || 0) < 60000) return;
+    sessionStorage.setItem('awouvi-reparation', Date.now());
+    const fichiers = ['./', 'css/style.css', 'js/main.js', 'js/data.js', 'js/commande.js'];
+    await Promise.all(fichiers.map((f) => fetch(f, { cache: 'reload' }).then((r) => r.text())));
+    location.reload();
+  } catch { /* pas de réseau ou de stockage : rien à réparer */ }
+});
+</script>
 </body>
 </html>
