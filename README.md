@@ -24,7 +24,7 @@ Après une modification, `npm test` vérifie le catalogue (identifiants, prix, b
 
 ## Avant l'ouverture
 
-- [ ] Numéro WhatsApp d'Awouvi
+- [x] Numéro WhatsApp d'Awouvi
 - [ ] Vraies boutiques, avec leur accord : nom, quartier, présentation
 - [ ] Vrais articles : photos, puis prix, tailles et stock de chaque boutique
 - [ ] Mentions légales, conditions de vente et confidentialité relues et complétées
