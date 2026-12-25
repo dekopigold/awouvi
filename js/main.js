@@ -32,6 +32,8 @@ const memoire = {
 let panier = nettoyer(memoire.lire('panier', []), ARTICLES);
 let favoris = [].concat(memoire.lire('favoris', [])).filter((id) => ARTICLES.some((a) => a.id === id));
 const client = { nom: '', quartier: '', note: '', ...memoire.lire('client', {}) };
+// Accord pour les nouveautés : jamais coché d'avance, donc pas gardé sur le téléphone.
+let nouveautes = false;
 const filtres = { univers: '', taille: '', texte: '', tri: '' };
 
 function changerPanier(nouveau) {
@@ -114,6 +116,14 @@ const vide = (titre, texte, lien, libelle) =>
   `<div class="vide"><h2>${titre}</h2><p>${texte}</p><a class="bouton" href="${lien}">${libelle}</a></div>`;
 
 const retour = (lien, libelle) => `<a class="retour" href="${lien}">${icone('retour')}${esc(libelle)}</a>`;
+
+const caseNouveautes = () => `
+  <label class="nouveautes"><input type="checkbox" id="nouveautes"${nouveautes ? ' checked' : ''}>
+    <span>Je veux recevoir les nouveautés chaque semaine<small>Sur WhatsApp. Enregistrez notre numéro pour les recevoir, et écrivez STOP pour arrêter.</small></span></label>`;
+
+function suivreNouveautes(maj) {
+  $('#nouveautes')?.addEventListener('change', (e) => { nouveautes = e.target.checked; maj(); });
+}
 
 // ---------- Écrans ----------
 function accueil() {
@@ -256,6 +266,7 @@ function article(id) {
         <p class="description">${esc(a.texte)}</p>
         ${a.tiktok ? `<a class="lien-video" target="_blank" rel="noopener" href="${esc(a.tiktok)}">${icone('video')}Voir la vidéo TikTok</a>` : ''}
         <h2>${n ? `${pluriel(n, 'boutique')} ${n > 1 ? 'l’ont' : 'l’a'} en stock` : 'Vendu partout'}</h2>
+        ${n ? caseNouveautes() : ''}
         <ul class="offres">${offresTriees(a).map((o) => blocOffre(a, o)).join('')}</ul>
         ${n ? '<p class="relais">Votre commande arrive chez Awouvi, qui la transmet à la boutique.</p>' + sansNumero : ''}
         <a class="voir-panier" href="#panier" id="voir-panier" hidden>Voir le panier</a>
@@ -275,7 +286,7 @@ function article(id) {
           const taille = tailleDe(f);
           if (taille) {
             const groupes = grouperParBoutique(ajouter([], a, boutique, taille), ARTICLES, BOUTIQUES);
-            $('.commander', f).href = versAwouvi(messageCommande(groupes, client, SITE.nom));
+            $('.commander', f).href = versAwouvi(messageCommande(groupes, { ...client, nouveautes }, SITE.nom));
           }
         }
         $('#voir-panier').hidden = !panier.some((l) => l.article === a.id);
@@ -300,6 +311,7 @@ function article(id) {
       });
       liste.addEventListener('change', (e) => { $('.erreur', e.target.form).textContent = ''; maj(); });
       $('#partager').addEventListener('click', () => partager(a));
+      suivreNouveautes(maj);
       maj();
     },
   };
@@ -372,7 +384,7 @@ function pagePanier() {
       html: `<section class="bloc"><h1>Panier</h1>${vide('Votre panier est vide', 'Ajoutez un article et sa taille, puis envoyez la commande sur WhatsApp.', '#articles', 'Voir les articles')}</section>`,
     };
   }
-  const lien = () => versAwouvi(messageCommande(groupes, client, SITE.nom));
+  const lien = () => versAwouvi(messageCommande(groupes, { ...client, nouveautes }, SITE.nom));
   const cle = (l) => `data-article="${l.article.id}" data-boutique="${l.boutique}" data-taille="${esc(l.taille)}"`;
   return {
     titre: 'Panier',
@@ -405,12 +417,14 @@ function pagePanier() {
             </li>`).join('')}</ul>
         </section>`).join('')}
         <p class="total"><span>Total des articles</span><strong>${formatPrix(totalGroupes(groupes))}</strong></p>
+        ${caseNouveautes()}
         <a class="bouton envoyer" id="envoyer" target="_blank" rel="noopener" href="${esc(lien())}">${icone('whatsapp')}Commander sur WhatsApp</a>
         ${sansNumero}
         <button class="discret" type="button" id="vider" hidden>Commande envoyée, vider le panier</button>
       </div>
     </section>`,
     apres() {
+      suivreNouveautes(() => { $('#envoyer').href = lien(); });
       $('#client').addEventListener('submit', (e) => e.preventDefault());
       $('#client').addEventListener('input', (e) => {
         client[e.target.name] = e.target.value;
@@ -448,7 +462,8 @@ function informations(section) {
       <p>${SITE.nom} met en relation des acheteurs et des boutiques de vêtements de Lomé, au Togo. Site réalisé par DEKOPI GOLD.</p>
       <h2 id="s-confidentialite">Confidentialité</h2>
       <p>Il n’y a ni compte à créer ni paiement en ligne. Le panier, les favoris, votre nom et votre quartier sont enregistrés seulement sur votre téléphone. Ils ne partent que si vous envoyez vous-même le message WhatsApp à Awouvi, qui transmet à la boutique ce qu’il lui faut pour préparer la commande.</p>
-      <p>Pour tout effacer, supprimez les données du site dans les réglages de votre navigateur.</p>
+      <p>Si vous cochez « Je veux recevoir les nouveautés chaque semaine », votre message le précise et Awouvi garde votre numéro pour vous écrire sur WhatsApp. La case est facultative et n’est jamais cochée d’avance. Pour arrêter et faire effacer votre numéro, écrivez STOP à Awouvi.</p>
+      <p>Pour effacer ce qui est sur votre téléphone, supprimez les données du site dans les réglages de votre navigateur.</p>
       <button class="bouton second" type="button" id="oublier">Effacer mes informations</button>
       <h2 id="s-conditions">Conditions de vente</h2>
       <p>${SITE.nom} est un intermédiaire : les articles sont vendus par les boutiques. Votre commande arrive sur le WhatsApp d’Awouvi, qui la transmet à la boutique choisie. La vente est conclue après confirmation de la disponibilité, de la livraison, du paiement et des conditions de retour dans cette conversation.</p>
@@ -459,6 +474,7 @@ function informations(section) {
       $(`#s-${section}`)?.scrollIntoView();
       $('#oublier').addEventListener('click', () => {
         Object.assign(client, { nom: '', quartier: '', note: '' });
+        nouveautes = false;
         favoris = [];
         memoire.ecrire('client', client);
         memoire.ecrire('favoris', favoris);

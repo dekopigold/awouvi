@@ -99,7 +99,7 @@ export function grouperParBoutique(panier, articles, boutiques) {
 }
 
 // Un seul message, adressé à Awouvi.
-export function messageCommande(groupes, { nom = '', quartier = '', note = '' } = {}, nomSite = 'Awouvi') {
+export function messageCommande(groupes, { nom = '', quartier = '', note = '', nouveautes = false } = {}, nomSite = 'Awouvi') {
   const infos = [
     nom.trim() && `Nom : ${nom.trim()}`,
     quartier.trim() && `Quartier : ${quartier.trim()}`,
@@ -115,6 +115,7 @@ export function messageCommande(groupes, { nom = '', quartier = '', note = '' } 
     '',
     `Total des articles : ${formatPrix(totalGroupes(groupes))}`,
     ...(infos.length ? ['', ...infos] : []),
+    ...(nouveautes ? ['', 'Nouveautés : oui, je veux les recevoir chaque semaine sur WhatsApp.'] : []),
     '',
     'Est-ce disponible ? Comment se passent la livraison et le paiement ?',
   ].join('\n');

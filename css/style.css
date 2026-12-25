@@ -186,6 +186,9 @@ select{appearance:none;padding-right:38px;background:var(--fond) url("data:image
 .offre h3 a:hover{text-decoration:underline}
 .epuisee{opacity:.65}
 .epuisee .etiquette{filter:grayscale(1)}
+.nouveautes{display:flex;align-items:flex-start;gap:12px;margin:12px 0;padding:14px 16px;border-radius:var(--rayon);background:var(--creux);font-weight:600;line-height:1.35;cursor:pointer}
+.nouveautes input:not([type=radio]){flex:none;width:24px;height:24px;min-height:0;margin:0;padding:0;accent-color:var(--bleu);cursor:pointer}
+.nouveautes small{display:block;margin-top:4px;font-weight:400}
 .relais{margin-top:16px;font-weight:600}
 .description{max-width:56ch;margin-top:12px}
 .lien-video{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin-top:12px;font-weight:600}
