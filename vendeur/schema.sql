@@ -40,3 +40,20 @@ CREATE TABLE IF NOT EXISTS photos (
 CREATE INDEX IF NOT EXISTS photos_boutique ON photos (boutique);
 CREATE TABLE IF NOT EXISTS reglages (cle TEXT PRIMARY KEY, valeur INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS essais (ip TEXT PRIMARY KEY, nombre INTEGER NOT NULL, depuis INTEGER NOT NULL);
+-- Journal lu par le classeur Excel d'Awouvi. Rien sur le client : ni nom, ni numéro, ni quartier.
+-- Visites, articles vus et ajouts au panier : une ligne par jour, dont le nombre augmente.
+CREATE TABLE IF NOT EXISTS journal (
+  id TEXT PRIMARY KEY,
+  quand INTEGER NOT NULL,
+  auteur TEXT NOT NULL,                  -- Client, Vendeur ou Awouvi
+  activite TEXT NOT NULL,
+  boutique TEXT NOT NULL DEFAULT '',     -- noms gardés tels qu'ils étaient ce jour-là
+  article TEXT NOT NULL DEFAULT '',
+  taille TEXT NOT NULL DEFAULT '',
+  nombre INTEGER NOT NULL DEFAULT 1,
+  montant INTEGER,                       -- F CFA, pour les commandes
+  commande TEXT NOT NULL DEFAULT '',     -- K7P2M-1, K7P2M-2 : les lignes d'une même commande
+  detail TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS journal_quand ON journal (quand);
+CREATE TABLE IF NOT EXISTS acces (nom TEXT PRIMARY KEY, empreinte TEXT NOT NULL, cree INTEGER NOT NULL);
