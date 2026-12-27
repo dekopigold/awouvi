@@ -1,4 +1,5 @@
 import { reduire, reduireLogo } from './photo.js';
+import { avecCle } from './classeur.js';
 
 const SITE = 'https://awouvi.pierredegboevi.com/';
 const PHOTOS_MAX = 4;
@@ -464,8 +465,32 @@ function reglages() {
       <small>${n} article${n > 1 ? 's' : ''} prêt${n > 1 ? 's' : ''}. Dès qu’il y en a un, les articles d’exemple et le bandeau « Version de démonstration » disparaissent du site.</small></span></label>
     <label class="interrupteur"><input type="checkbox" name="validation"${r.validation ? ' checked' : ''}><span><strong>Relire les articles avant leur mise en ligne</strong>
       <small>Sans relecture, ce que le vendeur ajoute est public tout de suite. Les prix et le stock ne sont jamais relus.</small></span></label>
+    <section class="bloc"><h2>Classeur Excel</h2>
+      <p class="doux">Visites, articles vus, paniers, commandes et changements des boutiques. Sur ordinateur, il se met à jour à l’ouverture, puis toutes les 30 minutes.</p>
+      <button class="bouton" type="button" id="classeur">Télécharger le classeur</button>
+      <p class="note">Gardez-le pour vous : il donne accès au journal d’Awouvi.${donnees.classeur ? ' Un nouveau téléchargement coupe le classeur précédent.' : ''}</p>
+      <p class="erreur" role="alert"></p></section>
     <p class="bloc"><button class="discret" type="button" id="sortir">Se déconnecter</button></p>`,
     apres() {
+      $('#classeur').addEventListener('click', (e) => {
+        const b = e.target;
+        if (donnees.classeur && !b.dataset.sur) { b.dataset.sur = '1'; b.textContent = 'Toucher encore : l’ancien classeur ne marchera plus'; return; }
+        envoyer(b, async () => {
+          // Le modèle d'abord : s'il n'arrive pas, l'ancien classeur continue de marcher.
+          const modele = await fetch('classeur-modele.xlsx').catch(() => null);
+          if (!modele?.ok) throw new Error('Pas de connexion. Vérifiez votre réseau, puis réessayez.');
+          const octets = new Uint8Array(await modele.arrayBuffer());
+          const { cle } = await api('POST', 'gestion/classeur', {});
+          const lien = document.createElement('a');
+          lien.href = URL.createObjectURL(new Blob([avecCle(octets, cle)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+          lien.download = 'Awouvi-activites.xlsx';
+          lien.click();
+          setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+          donnees.classeur = true;
+          afficher();
+          avertir('Classeur téléchargé');
+        }, $('.erreur', b.parentElement));
+      });
       contenu.addEventListener('change', async (e) => {
         const c = e.target;
         if (!c.closest('.interrupteur')) return;

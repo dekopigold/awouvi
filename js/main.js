@@ -60,6 +60,30 @@ async function lireCatalogue() {
   return c;
 }
 
+// ---------- Journal d'Awouvi ----------
+// Ce qui se passe, jamais qui : ni nom, ni quartier, ni identifiant de téléphone.
+function signaler(type, lignes) {
+  try { navigator.sendBeacon(`${SITE.vendeurs}/api/activite`, JSON.stringify({ type, lignes })); } catch { /* sans conséquence pour le client */ }
+}
+
+const vus = new Set();
+function signalerVue() {
+  const id = location.hash.startsWith('#a-') && location.hash.slice(3);
+  if (!id || vus.has(id)) return;
+  vus.add(id);
+  signaler('vue', [{ article: id }]);
+}
+
+// Toucher deux fois « Commander » pour le même contenu ne compte qu'une commande.
+let derniereCommande = '';
+function signalerCommande(groupes) {
+  const lignes = groupes.flatMap((g) => g.lignes.map((l) => ({ article: l.article.id, taille: l.taille, quantite: l.quantite })));
+  const resume = JSON.stringify(lignes);
+  if (resume === derniereCommande) return;
+  derniereCommande = resume;
+  signaler('commande', lignes);
+}
+
 function changerPanier(nouveau) {
   panier = nouveau;
   memoire.ecrire('panier', panier);
@@ -336,12 +360,17 @@ function article(id) {
         const taille = tailleChoisie(e.target);
         if (!taille) return;
         changerPanier(ajouter(panier, a, e.target.dataset.boutique, taille));
+        signaler('panier', [{ article: a.id }]);
         avertir(`Ajouté au panier, taille ${taille}`);
         maj();
       });
       liste.addEventListener('click', (e) => {
         const lien = e.target.closest('.commander');
-        if (lien && !tailleChoisie(lien.closest('form'))) e.preventDefault();
+        if (!lien) return;
+        const f = lien.closest('form');
+        const taille = tailleChoisie(f);
+        if (!taille) { e.preventDefault(); return; }
+        signalerCommande(grouperParBoutique(ajouter([], a, f.dataset.boutique, taille), ARTICLES, BOUTIQUES));
       });
       liste.addEventListener('change', (e) => { $('.erreur', e.target.form).textContent = ''; maj(); });
       $('#partager').addEventListener('click', () => partager(a.nom, `${a.nom}, ${offresDisponibles(a).length > 1 ? 'dès ' : ''}${formatPrix(prixMinimum(a))}`));
@@ -468,7 +497,7 @@ function pagePanier() {
         $('#envoyer').href = lien();
       });
       // On ne sait pas si le message est vraiment parti : c'est le client qui le dit.
-      $('#envoyer').addEventListener('click', () => { $('#vider').hidden = false; });
+      $('#envoyer').addEventListener('click', () => { $('#vider').hidden = false; signalerCommande(groupes); });
       $('#vider').addEventListener('click', () => { changerPanier([]); afficher(); contenu.focus(); });
       $('.commandes').addEventListener('click', (e) => {
         const b = e.target.closest('[data-action]');
@@ -497,9 +526,10 @@ function informations(section) {
       <h2 id="s-mentions">Mentions légales</h2>
       <p>${SITE.nom} met en relation des acheteurs et des boutiques de vêtements de Lomé, au Togo. Site réalisé par DEKOPI GOLD.</p>
       <h2 id="s-confidentialite">Confidentialité</h2>
-      <p>Il n’y a ni compte à créer ni paiement en ligne. Le panier, les favoris, votre nom et votre quartier sont enregistrés seulement sur votre téléphone. Ils ne partent que si vous envoyez vous-même le message WhatsApp à Awouvi, qui transmet à la boutique ce qu’il lui faut pour préparer la commande.</p>
+      <p>Il n’y a ni compte à créer ni paiement en ligne. Votre nom, votre quartier, le panier et les favoris sont enregistrés sur votre téléphone. Votre nom et votre quartier ne partent que si vous envoyez vous-même le message WhatsApp à Awouvi, qui transmet à la boutique ce qu’il lui faut pour préparer la commande.</p>
+      <p>Awouvi compte les visites, les articles vus ou mis au panier, et note les articles des commandes ouvertes sur WhatsApp. Ce journal ne contient ni votre nom, ni votre numéro, ni votre quartier.</p>
       <p>Si vous cochez « Je veux recevoir les nouveautés chaque semaine », votre message le précise et Awouvi garde votre numéro pour vous écrire sur WhatsApp. La case est facultative et n’est jamais cochée d’avance. Pour arrêter et faire effacer votre numéro, écrivez STOP à Awouvi.</p>
-      <p>Les boutiques ont un espace à part, ouvert par un code. Awouvi y garde le nom de la boutique, son quartier, sa présentation et ses articles, et un cookie garde le vendeur connecté.</p>
+      <p>Les boutiques ont un espace à part, ouvert par un code. Awouvi y garde le nom de la boutique, son quartier, sa présentation, ses articles et la liste des changements faits, et un cookie garde le vendeur connecté.</p>
       <p>Pour effacer ce qui est sur votre téléphone, supprimez les données du site dans les réglages de votre navigateur.</p>
       <button class="bouton second" type="button" id="oublier">Effacer mes informations</button>
       <h2 id="s-conditions">Conditions de vente</h2>
@@ -565,6 +595,7 @@ addEventListener('hashchange', () => {
   afficher();
   if (y) scrollTo(0, y);
   contenu.focus({ preventScroll: true });
+  signalerVue();
 });
 
 document.addEventListener('click', (e) => {
@@ -637,6 +668,11 @@ const copie = memoire.lire('catalogue', null);
 const nouveau = lireCatalogue().catch(() => null);
 appliquerCatalogue(copie ?? await Promise.race([nouveau, new Promise((ok) => setTimeout(ok, 4000, null))]));
 afficher();
+// Une visite par ouverture de l'appli, même si la page est rechargée.
+try {
+  if (!sessionStorage.getItem('awouvi-visite')) { sessionStorage.setItem('awouvi-visite', '1'); signaler('visite'); }
+} catch { signaler('visite'); }
+signalerVue();
 nouveau.then((c) => {
   if (!c || JSON.stringify([c.articles, c.boutiques]) === JSON.stringify([ARTICLES, BOUTIQUES])) return;
   if (!choisirCatalogue(c, null) && ARTICLES === ARTICLES_EXEMPLE) return;
